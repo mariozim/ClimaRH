@@ -1,0 +1,368 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>climaRH | Bem-estar no trabalho</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f7faf9;
+    color: #263b42;
+}
+
+header {
+    height: 75px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8%;
+    background: white;
+    border-bottom: 1px solid #e9eeee;
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: bold;
+    color: #285c66;
+}
+
+.logo span {
+    color: #e9a34a;
+}
+
+nav {
+    display: flex;
+    gap: 30px;
+}
+
+nav a {
+    text-decoration: none;
+    color: #52666a;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+nav a:hover {
+    color: #368777;
+}
+
+.hero {
+    padding: 85px 8%;
+    background: linear-gradient(120deg, #e5f2ee, #edf3f8);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+}
+
+.hero-content {
+    max-width: 550px;
+}
+
+.tag {
+    color: #388675;
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.hero h1 {
+    font-size: 45px;
+    line-height: 1.2;
+    margin: 20px 0;
+    color: #254e55;
+}
+
+.hero p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #607477;
+}
+
+.button {
+    display: inline-block;
+    margin-top: 28px;
+    padding: 15px 25px;
+    background: #368777;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: bold;
+    transition: .2s;
+}
+
+.button:hover {
+    background: #286d60;
+    transform: translateY(-2px);
+}
+
+.hero-image {
+    width: 330px;
+    height: 280px;
+    border-radius: 30px;
+    background: #d2e8df;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 100px;
+}
+
+.services {
+    padding: 75px 8%;
+    text-align: center;
+}
+
+.services h2 {
+    font-size: 30px;
+    color: #28545b;
+}
+
+.subtitle {
+    color: #78898b;
+    margin-top: 12px;
+    margin-bottom: 40px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.card {
+    background: white;
+    padding: 35px 25px;
+    border-radius: 15px;
+    text-align: left;
+    border: 1px solid #e9eeee;
+    transition: .2s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px #263b4210;
+}
+
+.card-icon {
+    width: 55px;
+    height: 55px;
+    border-radius: 13px;
+    background: #e5f3ee;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 27px;
+    margin-bottom: 22px;
+}
+
+.card h3 {
+    color: #28545b;
+    margin-bottom: 12px;
+    font-size: 19px;
+}
+
+.card p {
+    color: #78898b;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.card a {
+    display: inline-block;
+    margin-top: 22px;
+    color: #368777;
+    font-weight: bold;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.about {
+    background: #edf4f2;
+    padding: 65px 8%;
+    text-align: center;
+}
+
+.about h2 {
+    color: #28545b;
+    font-size: 28px;
+    margin-bottom: 18px;
+}
+
+.about p {
+    max-width: 700px;
+    margin: auto;
+    line-height: 1.8;
+    color: #687d7e;
+}
+
+footer {
+    padding: 28px 8%;
+    text-align: center;
+    background: #254e55;
+    color: white;
+    font-size: 13px;
+}
+
+@media (max-width: 750px) {
+    header {
+        padding: 0 5%;
+    }
+
+    nav {
+        gap: 12px;
+    }
+
+    nav a {
+        font-size: 11px;
+    }
+
+    .hero {
+        padding: 55px 7%;
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .hero h1 {
+        font-size: 34px;
+    }
+
+    .hero-image {
+        width: 100%;
+        max-width: 300px;
+        height: 200px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .services {
+        padding: 55px 7%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">clima<span>RH</span></div>
+
+    <nav>
+        <a href="#">Início</a>
+        <a href="#servicos">Serviços</a>
+        <a href="#sobre">Sobre</a>
+    </nav>
+</header>
+
+<section class="hero">
+
+    <div class="hero-content">
+        <span class="tag">Bem-estar no ambiente de trabalho</span>
+
+        <h1>Cuidar de pessoas também é cuidar de empresas.</h1>
+
+        <p>
+            Um espaço pensado para ouvir, acolher e ajudar
+            colaboradores a terem uma experiência de trabalho
+            mais saudável e equilibrada.
+        </p>
+
+        <a href="#servicos" class="button">
+            Conheça nossos serviços →
+        </a>
+    </div>
+
+    <div class="hero-image">
+        🌱
+    </div>
+
+</section>
+
+<section class="services" id="servicos">
+
+    <h2>Como podemos ajudar você?</h2>
+
+    <p class="subtitle">
+        Escolha o serviço que melhor atende à sua necessidade.
+    </p>
+
+    <div class="cards">
+
+        <div class="card">
+            <div class="card-icon">🧠</div>
+
+            <h3>Atendimento psicológico</h3>
+
+            <p>
+                Sua saúde mental importa.
+                Solicite acolhimento e tenha acesso
+                a um espaço de escuta e apoio profissional.
+            </p>
+
+            <a href="#">Solicitar atendimento →</a>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">📅</div>
+
+            <h3>Troca de dia de folga</h3>
+
+            <p>
+                Precisa reorganizar seus dias de descanso?
+                Envie uma solicitação de alteração
+                de folga de maneira simples.
+            </p>
+
+            <a href="#">Solicitar troca →</a>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🔒</div>
+
+            <h3>Denúncias anônimas</h3>
+
+            <p>
+                Seu ambiente de trabalho deve ser seguro.
+                Relate situações inadequadas com
+                privacidade e segurança.
+            </p>
+
+            <a href="#">Fazer denúncia →</a>
+        </div>
+
+    </div>
+
+</section>
+
+<section class="about" id="sobre">
+
+    <h2>Mais cuidado. Mais qualidade de vida.</h2>
+
+    <p>
+        A climaRH nasceu com o propósito de aproximar
+        colaboradores e gestão de pessoas, promovendo
+        um ambiente de trabalho mais saudável, humano
+        e acolhedor. Acreditamos que ouvir os funcionários
+        é o primeiro passo para transformar o ambiente
+        profissional.
+    </p>
+
+</section>
+
+<footer>
+    © 2026 climaRH — Cuidando de pessoas, transformando ambientes.
+</footer>
+
+</body>
+</html>

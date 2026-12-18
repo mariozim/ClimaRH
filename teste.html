@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClimaRH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+    /* Layout: uma coluna de até 480px pensada para o celular. Telas de entrada, escala (calendário da semana + detalhe do dia), atendimento e relato. Barra de abas fixa embaixo. */
+    :root{
+    --bg:#F2F8F7; --surface:#FFFFFF; --surface-2:#E7F1F0; --ink:#14282E; --ink-2:#4B636A; --line:#D2E1DF;
+    --accent:#0F7A8B; --on-accent:#FFFFFF; --accent-soft:#DDF0F2; --accent-ink:#0A5663;
+    --go:#5DB02F; --go-soft:#E2F3D8; --go-ink:#2C6410;
+    --warm:#E8691C; --warm-strong:#C54D08; --on-warm:#FFFFFF; --warm-soft:#FDEBDD; --warm-ink:#8A3503;
+    --shadow:0 1px 2px rgba(20,40,46,.06),0 6px 18px rgba(20,40,46,.06);
+    --f-display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+    --f-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+    }
+    @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+        --bg:#0D1B1F; --surface:#142629; --surface-2:#1B3338; --ink:#E6F1F0; --ink-2:#9FB8BD; --line:#2A474D;
+        --accent:#43B8CB; --on-accent:#062A31; --accent-soft:#16363C; --accent-ink:#8FDCEA;
+        --go:#7CC94E; --go-soft:#1E3718; --go-ink:#A9E382;
+        --warm:#F28A4A; --warm-strong:#F28A4A; --on-warm:#2B1203; --warm-soft:#3A2314; --warm-ink:#FFBE92;
+        --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 20px rgba(0,0,0,.25);
+        color-scheme:dark;
+    }
+    }
+    :root[data-theme="dark"]{
+    --bg:#0D1B1F; --surface:#142629; --surface-2:#1B3338; --ink:#E6F1F0; --ink-2:#9FB8BD; --line:#2A474D;
+    --accent:#43B8CB; --on-accent:#062A31; --accent-soft:#16363C; --accent-ink:#8FDCEA;
+    --go:#7CC94E; --go-soft:#1E3718; --go-ink:#A9E382;
+    --warm:#F28A4A; --warm-strong:#F28A4A; --on-warm:#2B1203; --warm-soft:#3A2314; --warm-ink:#FFBE92;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 20px rgba(0,0,0,.25);
+    color-scheme:dark;
+    }
+
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{
+    background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--f-body);
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+    padding-top:0;padding-bottom:0;-webkit-text-size-adjust:100%;
+    }
+    h1,h2,h3{font-family:var(--f-display);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+    h1{font-size:28px;font-weight:800}
+    h2{font-size:21px;font-weight:700}
+    h3{font-size:16px;font-weight:700}
+    p{margin:0}
+    button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    a{color:inherit}
+    :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+    .wrap{max-width:480px;margin:0 auto;padding-block:14px calc(110px + env(safe-area-inset-bottom,0px))}
+    .stack{display:flex;flex-direction:column;gap:14px}
+    .lead{color:var(--ink-2);font-size:15px}
+    .small{font-size:14px;color:var(--ink-2)}
+    .hint{font-size:14px;color:var(--ink-2)}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+    .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+    .row-sb{display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+    /* botões */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;border:1.5px solid transparent;font-weight:700;font-size:16px;text-align:center;line-height:1.2}
+    .btn-sm{min-height:44px;font-size:15px;padding:0 14px}
+    .btn-block{width:100%}
+    .btn-accent{background:var(--accent);color:var(--on-accent)}
+    .btn-warm{background:var(--warm-strong);color:var(--on-warm)}
+    .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .btn-row{display:flex;flex-wrap:wrap;gap:8px}
+    .linkbtn{background:none;border:0;padding:8px 0;color:var(--ink-2);text-decoration:underline;font-size:14px;text-align:left;min-height:40px}
+    @media (prefers-reduced-motion:no-preference){
+    .btn,.day,.chip,.tab{transition:transform .08s ease,background-color .15s ease}
+    .btn:active,.day:active{transform:scale(.97)}
+    }
+
+    /* pílulas e etiquetas */
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;line-height:1.3}
+    .pill-go{background:var(--go-soft);color:var(--go-ink)}
+    .pill-warm{background:var(--warm-soft);color:var(--warm-ink)}
+    .pill-accent{background:var(--accent-soft);color:var(--accent-ink)}
+    .pill-mute{background:var(--surface-2);color:var(--ink-2)}
+    .tag{font-size:13px;background:var(--surface-2);color:var(--ink-2);padding:3px 9px;border-radius:999px}
+    .tags{display:flex;flex-wrap:wrap;gap:6px}
+
+    /* entrada */
+    .login{max-width:480px;margin:0 auto;padding-block:30px 40px;display:flex;flex-direction:column;gap:24px}
+    .lockup{display:flex;align-items:center;gap:12px}
+    .lockup span{font-family:var(--f-display);font-weight:800;font-size:44px;letter-spacing:-.02em;line-height:1}
+    .mark{width:52px;height:52px;flex:none}
+    .top .mark{width:34px;height:34px}
+    .mark .m1{fill:var(--accent)}
+    .mark .m2{fill:var(--on-accent)}
+    .mark .m3{fill:var(--warm)}
+    .tagline{font-size:26px;font-weight:700;line-height:1.15}
+    .pillars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+    .pillars li{display:flex;gap:12px;align-items:center;font-size:16px}
+    .pillars i{flex:none;width:14px;height:14px;border-radius:5px}
+    .pillars li:nth-child(1) i{background:var(--accent)}
+    .pillars li:nth-child(2) i{background:var(--go)}
+    .pillars li:nth-child(3) i{background:var(--warm)}
+    .roles{display:flex;flex-direction:column;gap:12px}
+    .role{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;text-align:left;border:0;border-radius:24px;padding:22px 20px;min-height:132px}
+    .role::after{content:"";position:absolute;right:-34px;top:-34px;width:130px;height:130px;border-radius:50%;background:currentColor;opacity:.12}
+    .role .k{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+    .role strong{font-family:var(--f-display);font-size:32px;line-height:1;font-weight:800}
+    .role .d{font-size:15px;max-width:32ch}
+    .role-func{background:var(--accent);color:var(--on-accent)}
+    .role-gestor{background:var(--warm-strong);color:var(--on-warm)}
+
+    /* topo do app */
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:4px 6px}
+    .brand{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:800;font-size:22px;letter-spacing:-.01em}
+    .swap{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:0 14px;font-size:14px;font-weight:600;min-height:40px}
+    .who{font-size:13px;color:var(--ink-2);padding-bottom:14px}
+
+    /* abas */
+    .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+    padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+    .tabbar-in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+    .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:0;background:none;border-radius:12px;font-size:12px;font-weight:600;color:var(--ink-2);min-height:56px;text-align:center}
+    .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .tab[aria-current="page"]{color:var(--accent-ink);background:var(--accent-soft)}
+
+    /* semana */
+    .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+    .day{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0 7px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);min-width:0;min-height:68px}
+    .day .dn{font-size:12px;font-weight:600;color:var(--ink-2)}
+    .day .dd{font-family:var(--f-display);font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+    .day .ds{font-size:11px;font-weight:600;color:var(--ink-2)}
+    .day.is-off{background:var(--go-soft);border-color:var(--go)}
+    .day.is-off .dn,.day.is-off .ds{color:var(--go-ink)}
+    .day.is-sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+    .dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--warm)}
+    .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink-2);align-items:center}
+    .lg{width:12px;height:12px;border-radius:4px;display:inline-block;margin-right:6px;vertical-align:-1px}
+    .lg-off{background:var(--go-soft);box-shadow:inset 0 0 0 1.5px var(--go)}
+    .lg-req{background:var(--warm);border-radius:50%}
+
+    .nudge{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:var(--accent-soft);color:var(--accent-ink);border-radius:14px;padding:12px 14px;min-height:48px;font-size:15px;text-align:left}
+    .nudge-go{font-weight:700;white-space:nowrap}
+    .notice{display:flex;flex-direction:column;gap:8px;border-radius:16px;padding:14px 16px;background:var(--warm-soft);color:var(--warm-ink)}
+    .notice.go{background:var(--go-soft);color:var(--go-ink)}
+    .notice p{font-size:15px}
+    .notice .btn-ghost{border-color:currentColor;color:inherit;align-self:flex-start}
+
+    .req{display:flex;flex-direction:column;gap:10px;border:1.5px solid var(--warm);background:var(--warm-soft);border-radius:16px;padding:14px}
+    .req-h{display:flex;gap:12px;align-items:flex-start}
+    .req-h > div{min-width:0}
+    .req .pill-warm{background:var(--surface);align-self:flex-start}
+    .avatar{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:18px}
+    .a0{background:var(--accent-soft);color:var(--accent-ink)}
+    .a1{background:var(--go-soft);color:var(--go-ink)}
+    .a2{background:var(--warm-soft);color:var(--warm-ink)}
+    .req .a0,.req .a1,.req .a2{background:var(--surface)}
+
+    /* formulários */
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field label{font-weight:700;font-size:15px}
+    select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:48px}
+    textarea{min-height:150px;resize:vertical;line-height:1.45}
+    .count{font-size:13px;color:var(--ink-2);text-align:right}
+    .err{color:var(--warm-ink);background:var(--warm-soft);padding:8px 12px;border-radius:10px;font-size:14px}
+    .help{background:var(--accent-soft);color:var(--accent-ink);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+    .help a{font-weight:700}
+    .radios{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+    .radio{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:var(--surface)}
+    .radio input{margin-top:3px;width:20px;height:20px;accent-color:var(--accent);flex:none}
+    .radio:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+    .radio strong{display:block;font-size:16px}
+    .radio small{display:block;color:var(--ink-2);font-size:14px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:0 14px;font-weight:600;font-size:14px;min-height:40px}
+    .chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+    /* atendimento */
+    .psi{display:flex;flex-direction:column;gap:12px}
+    .psi-h{display:flex;gap:12px;align-items:center}
+    .psi-h > div{min-width:0}
+    .price{font-family:var(--f-display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+    .price s{color:var(--ink-2);font-size:15px;font-weight:500;margin-left:6px}
+    .psi-f{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+
+    /* gestor */
+    .scroll-x{overflow-x:auto}
+    .mx{width:100%;min-width:300px;border-collapse:separate;border-spacing:3px;font-size:12px}
+    .mx thead th{text-align:center;line-height:1.15;font-weight:600;color:var(--ink-2)}
+    .mx thead b{display:block;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+    .mx tbody th{text-align:left;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;padding-right:6px}
+    .mx td{text-align:center;height:34px;border-radius:9px;background:var(--surface-2);color:var(--ink-2)}
+    .mx td.m-off{background:var(--go-soft);color:var(--go-ink);font-weight:700}
+    .mx td.m-req{background:var(--warm-soft);color:var(--warm-ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--warm)}
+    .appr{display:flex;flex-direction:column;gap:12px}
+    .after{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:12px;padding:10px 12px}
+    .after p{color:var(--ink)}
+    .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .tile{display:flex;flex-direction:column;gap:6px}
+    .tile b{font-family:var(--f-display);font-size:42px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+    .relato{display:flex;flex-direction:column;gap:8px}
+    .relato p.txt{font-size:16px;overflow-wrap:anywhere}
+    .hist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+    .sec-h{display:flex;align-items:center;gap:10px}
+
+    /* folha, aviso */
+    .backdrop{position:fixed;inset:0;z-index:40;background:rgba(10,24,28,.55);display:flex;align-items:flex-end;justify-content:center}
+    .sheet{width:100%;max-width:480px;max-height:90%;overflow:auto;overscroll-behavior:contain;background:var(--surface);border-radius:24px 24px 0 0;outline:none;
+    padding:20px max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+    .sheet h2{margin-bottom:6px}
+    .sheet-actions{display:flex;gap:10px;margin-top:16px}
+    .sheet-actions .btn{flex:1}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(440px,calc(100% - 32px));
+    background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-weight:600;font-size:15px;z-index:50;box-shadow:var(--shadow);text-align:center}
+    </style>
+</head>
+<body>
+    
+<div id="v-login" class="login">
+  <div class="lockup">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect class="m1" x="1" y="1" width="38" height="38" rx="13"/><rect class="m2" x="12" y="10" width="6.5" height="20" rx="3.25"/><rect class="m3" x="21.5" y="10" width="6.5" height="20" rx="3.25"/></svg>
+    <span>Respiro</span>
+  </div>
+  <h1 class="tagline">Troque folgas com a equipe e cuide da saúde mental no mesmo lugar.</h1>
+  <ul class="pillars">
+    <li><i></i>Troca de folgas entre colegas, com o gestor aprovando</li>
+    <li><i></i>Atendimento psicológico com desconto para colaboradores</li>
+    <li><i></i>Relato anônimo, sem nome e sem cadastro</li>
+  </ul>
+  <div class="roles">
+    <button class="role role-func" data-action="login" data-role="func">
+      <span class="k">Entrar como</span>
+      <strong>Funcionário</strong>
+      <span class="d">Ver minha escala, trocar folgas e pedir atendimento</span>
+    </button>
+    <button class="role role-gestor" data-action="login" data-role="gestor">
+      <span class="k">Entrar como</span>
+      <strong>Gestor</strong>
+      <span class="d">Aprovar trocas e acompanhar a equipe</span>
+    </button>
+  </div>
+  <div>
+    <p class="small">Protótipo de demonstração. Nomes, escala e valores são fictícios, da Empresa Exemplo.</p>
+    <button class="linkbtn" data-action="reset">Reiniciar demonstração</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect class="m1" x="1" y="1" width="38" height="38" rx="13"/><rect class="m2" x="12" y="10" width="6.5" height="20" rx="3.25"/><rect class="m3" x="21.5" y="10" width="6.5" height="20" rx="3.25"/></svg>
+        Respiro
+      </div>
+      <button class="swap" data-action="logout">Trocar perfil</button>
+    </header>
+    <p class="who" id="who"></p>
+    <main>
+      <div id="pane-escala" class="pane"></div>
+      <div id="pane-atend" class="pane" hidden></div>
+      <div id="pane-relato" class="pane" hidden>
+        <div class="stack">
+          <div>
+            <h1>Relato anônimo</h1>
+            <p class="lead" style="margin-top:8px">Conte o que está pesando no trabalho. Seu nome não é pedido nem guardado, e quem lê não sabe quem escreveu.</p>
+          </div>
+          <form id="rel-form" class="card stack" novalidate>
+            <div class="field">
+              <label for="rel-cat">Sobre o que é?</label>
+              <select id="rel-cat">
+                <option>Escala e folgas</option>
+                <option>Carga de trabalho</option>
+                <option>Pausas e descanso</option>
+                <option>Relação com a liderança</option>
+                <option>Ambiente e colegas</option>
+                <option>Outro assunto</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rel-text">O que aconteceu?</label>
+              <textarea id="rel-text" maxlength="600" placeholder="Escreva do seu jeito. Evite citar nomes."></textarea>
+              <div class="count"><span id="rel-count">0</span>/600</div>
+            </div>
+            <p class="err" id="rel-err" role="alert" hidden></p>
+            <button type="submit" class="btn btn-warm btn-block">Enviar relato anônimo</button>
+          </form>
+          <div id="rel-done" class="card stack" hidden tabindex="-1">
+            <h2>Relato enviado</h2>
+            <p class="lead">Obrigado por contar. A gestão lê os relatos sem ver quem escreveu.</p>
+            <button class="btn btn-ghost btn-block" data-action="rel-another">Enviar outro relato</button>
+          </div>
+          <aside class="help">
+            <h3>Quer conversar com um profissional?</h3>
+            <p>Você pode pedir atendimento psicológico com desconto. Se o sofrimento está intenso, ligue para o CVV no <a href="tel:188">188</a> (24 horas) ou para o SAMU no <a href="tel:192">192</a>.</p>
+            <button class="btn btn-accent btn-sm" data-action="go-atend" style="align-self:flex-start">Ver atendimento</button>
+          </aside>
+        </div>
+      </div>
+      <div id="pane-relatos" class="pane" hidden></div>
+    </main>
+  </div>
+  <nav class="tabbar" aria-label="Navegação principal"><div class="tabbar-in" id="tabs"></div></nav>
+</div>
+
+<div class="backdrop" id="sheet" data-action="close-bd" hidden>
+  <div class="sheet" id="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"><div id="sheet-body"></div></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- datas: sempre a semana seguinte ---------- */
+const LOW=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+const DAYS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const FULL=['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];
+const ON=LOW.map((d,i)=>(i<5?'na ':'no ')+d);
+const OF=LOW.map(d=>'de '+d);
+const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MON3=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const start=(()=>{const d=new Date();d.setHours(12,0,0,0);const dow=(d.getDay()+6)%7;d.setDate(d.getDate()+7-dow);return d;})();
+const dateOf=i=>{const d=new Date(start);d.setDate(start.getDate()+i);return d;};
+const num=i=>dateOf(i).getDate();
+const dayRef=i=>ON[i]+' ('+num(i)+')';
+const offText=a=>a.map(d=>OF[d]).join(' ou ');
+const offList=a=>a.map(d=>LOW[d]).join(' e ');
+const slotLabel=(d,t)=>DAYS[d]+', '+num(d)+'/'+String(dateOf(d).getMonth()+1).padStart(2,'0')+' · '+t;
+function rangeLabel(){
+  const a=dateOf(0),b=dateOf(6);
+  return a.getMonth()===b.getMonth()
+    ? a.getDate()+' a '+b.getDate()+' de '+MONTHS[b.getMonth()]
+    : a.getDate()+' de '+MON3[a.getMonth()]+' a '+b.getDate()+' de '+MON3[b.getMonth()];
+}
+
+/* ---------- dados de exemplo ---------- */
+const ME='ana';
+const PSIS=[
+  {id:'p1',name:'Dra. Helena Martins',role:'Psicóloga clínica',tags:['Ansiedade','Estresse no trabalho'],mods:['online','presencial'],full:140,price:70,slots:[[1,'19h'],[3,'18h'],[5,'9h']]},
+  {id:'p2',name:'Dr. Paulo Nogueira',role:'Psicólogo clínico',tags:['Sono','Esgotamento'],mods:['online'],full:120,price:60,slots:[[0,'20h'],[2,'19h'],[4,'18h']]},
+  {id:'p3',name:'Dra. Camila Torres',role:'Psicóloga organizacional',tags:['Rotina de trabalho','Autoestima'],mods:['presencial'],full:150,price:80,slots:[[1,'12h'],[3,'12h'],[5,'10h']]},
+  {id:'p4',name:'Dr. André Lacerda',role:'Psicólogo clínico',tags:['Luto','Relacionamentos'],mods:['online','presencial'],full:130,price:65,slots:[[2,'20h'],[4,'19h'],[6,'10h']]}
+];
+function seed(){return{
+  people:{
+    ana:{name:'Ana',off:[3,6]},
+    maria:{name:'Maria',off:[0,4]},
+    carlos:{name:'Carlos',off:[2,5]},
+    joao:{name:'João',off:[1,6]},
+    paula:{name:'Paula',off:[0,3]},
+    rafael:{name:'Rafael',off:[2,4]},
+    bianca:{name:'Bianca',off:[1,5]},
+    diego:{name:'Diego',off:[0,6]}
+  },
+  requests:[
+    {id:1,by:'maria',want:2,offer:[0,4],status:'pending',acc:'carlos',give:4},
+    {id:2,by:'joao',want:3,offer:[1,6],status:'open'},
+    {id:3,by:'bianca',want:0,offer:[5],status:'open'}
+  ],
+  seq:3,
+  relatos:[
+    {cat:'Pausas e descanso',text:'Quando falta gente no turno, quase nunca conseguimos fazer a pausa do almoço inteira.',when:'há 2 dias',demo:true},
+    {cat:'Escala e folgas',text:'Para trocar folga eu preciso achar o colega certo no grupo do WhatsApp. Às vezes eu desisto de pedir.',when:'há 4 dias',demo:true},
+    {cat:'Carga de trabalho',text:'Chego em casa e continuo pensando nas tarefas de amanhã. Fica difícil desligar e dormir.',when:'há 6 dias',demo:true}
+  ],
+  booking:null,triagem:false,atendMes:12,dismissed:[],history:[]
+};}
+let D=seed();
+const ui={role:null,tab:'escala',sel:0,mod:'all'};
+
+/* ---------- regras da troca ---------- */
+const active=r=>r.status==='open'||r.status==='pending';
+const getReq=id=>D.requests.find(r=>r.id===id);
+function eligible(r,pid){
+  const p=D.people[pid];
+  if(r.by===pid||r.status!=='open'||!p.off.includes(r.want)) return [];
+  return r.offer.filter(d=>!p.off.includes(d));
+}
+const swapOff=(arr,remove,add)=>arr.filter(d=>d!==remove).concat(add).sort((a,b)=>a-b);
+function mine(){
+  return D.requests.filter(r=>{
+    if(r.by!==ME&&r.acc!==ME) return false;
+    if(r.status==='open') return r.by===ME;
+    if(r.status==='pending') return true;
+    return !r.ack;
+  });
+}
+const myActive=()=>D.requests.find(r=>r.by===ME&&active(r));
+const initial=id=>D.people[id].name.charAt(0);
+const avCls=id=>'a'+(Object.keys(D.people).indexOf(id)%3);
+
+/* ---------- ícones e abas ---------- */
+const ico={
+  cal:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-6 4z"/></svg>'
+};
+const TABS={
+  func:[['escala','Escala',ico.cal],['atend','Atendimento',ico.heart],['relato','Relato anônimo',ico.chat]],
+  gestor:[['escala','Escala e trocas',ico.cal],['relatos','Relatos',ico.chat],['atend','Atendimento',ico.heart]]
+};
+
+/* ---------- avisos e folha ---------- */
+let tt;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true;},4200);}
+let lastF=null;
+function openSheet(html){lastF=document.activeElement;$('#sheet-body').innerHTML=html;$('#sheet').hidden=false;$('#sheet-card').focus();}
+function closeSheet(){
+  $('#sheet').hidden=true;$('#sheet-body').innerHTML='';
+  if(lastF&&lastF.focus){try{lastF.focus({preventScroll:true});}catch(_){}}
+}
+function radio(name,val,title,sub,checked){
+  const id=name+'-'+val;
+  return '<label class="radio" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+val+'"'+(checked?' checked':'')+'><span><strong>'+title+'</strong>'+(sub?'<small>'+sub+'</small>':'')+'</span></label>';
+}
+
+/* ---------- funcionário: escala ---------- */
+function noticeHtml(r){
+  const asReq=r.by===ME, me=D.people[ME];
+  let cls='',title='',text='',act='';
+  if(r.status==='open'){
+    title='Seu pedido está aberto';
+    text='Você pediu folga '+dayRef(r.want)+' e oferece a folga '+offText(r.offer)+'. Ninguém aceitou ainda.';
+    act='<button class="btn btn-ghost btn-sm" data-action="cancel" data-id="'+r.id+'">Cancelar pedido</button>';
+  }else if(r.status==='pending'){
+    title='Troca solicitada, aguardando aprovação';
+    text=asReq
+      ? D.people[r.acc].name+' aceitou em troca da folga '+OF[r.give]+'. O gestor precisa aprovar.'
+      : 'Você aceitou o pedido de '+D.people[r.by].name+': folgaria '+ON[r.give]+' no lugar da folga '+OF[r.want]+'. O gestor precisa aprovar.';
+  }else if(r.status==='approved'){
+    cls=' go';title='Troca aprovada';
+    text='Suas folgas agora: '+offList(me.off)+'.';
+    act='<button class="btn btn-ghost btn-sm" data-action="ack" data-id="'+r.id+'">Entendi</button>';
+  }else{
+    title='Troca não aprovada';
+    text='O gestor não aprovou. Sua escala continua como estava.';
+    act='<button class="btn btn-ghost btn-sm" data-action="ack" data-id="'+r.id+'">Entendi</button>';
+  }
+  return '<div class="notice'+cls+'"><h3>'+title+'</h3><p>'+text+'</p>'+act+'</div>';
+}
+function dayBtn(i){
+  const off=D.people[ME].off.includes(i);
+  const hasReq=D.requests.some(r=>active(r)&&r.want===i);
+  const sel=ui.sel===i;
+  return '<button class="day'+(off?' is-off':'')+(sel?' is-sel':'')+'" data-action="selday" data-day="'+i+'" aria-pressed="'+sel+'" aria-label="'+FULL[i]+' '+num(i)+', '+(off?'sua folga':'você trabalha')+(hasReq?', com pedido de troca':'')+'">'
+    +'<span class="dn">'+DAYS[i]+'</span><span class="dd">'+num(i)+'</span><span class="ds">'+(off?'Folga':'Turno')+'</span>'
+    +(hasReq?'<i class="dot" aria-hidden="true"></i>':'')+'</button>';
+}
+function reqCardHtml(r){
+  const by=D.people[r.by], mineR=r.by===ME;
+  const head=mineR?'Você pediu folga '+ON[r.want]:by.name+' quer folgar '+ON[r.want];
+  const offer=(mineR?'Você oferece':'Oferece')+' a folga '+offText(r.offer)+' em troca.';
+  let body='';
+  if(r.status==='pending'){
+    const acc=r.acc===ME?'Você':D.people[r.acc].name;
+    body='<span class="pill pill-warm">Troca solicitada, aguardando aprovação</span><p class="small">'+acc+' aceitou em troca da folga '+OF[r.give]+'.</p>';
+  }else if(mineR){
+    body='<p class="small">Aguardando alguém aceitar.</p><div class="btn-row"><button class="btn btn-ghost btn-sm" data-action="cancel" data-id="'+r.id+'">Cancelar pedido</button></div>';
+  }else if(D.dismissed.includes(r.id)){
+    body='<p class="small">Você dispensou este pedido.</p><div class="btn-row"><button class="btn btn-ghost btn-sm" data-action="undismiss" data-id="'+r.id+'">Desfazer</button></div>';
+  }else{
+    const ok=eligible(r,ME);
+    if(ok.length){
+      body='<div class="btn-row"><button class="btn btn-accent btn-sm" data-action="accept" data-id="'+r.id+'">Aceitar troca</button><button class="btn btn-ghost btn-sm" data-action="dismiss" data-id="'+r.id+'">Agora não</button></div>';
+    }else{
+      body='<p class="small">'+(D.people[ME].off.includes(r.want)
+        ?'As folgas oferecidas já são suas, então não dá para trocar.'
+        :'Só quem folga neste dia pode aceitar.')+'</p>';
+    }
+  }
+  return '<article class="req"><div class="req-h"><span class="avatar '+avCls(r.by)+'" aria-hidden="true">'+initial(r.by)+'</span><div><b>'+head+'</b><p class="small">'+offer+'</p></div></div>'+body+'</article>';
+}
+function dayDetailHtml(){
+  const i=ui.sel, off=D.people[ME].off.includes(i);
+  const names=Object.keys(D.people).filter(id=>D.people[id].off.includes(i)).map(id=>id===ME?'Você':D.people[id].name)
+    .sort((a,b)=>a==='Você'?-1:b==='Você'?1:0);
+  const reqs=D.requests.filter(r=>active(r)&&r.want===i);
+  let h='<section class="card stack" aria-labelledby="dd-h"><h2 id="dd-h">'+FULL[i]+', '+num(i)+' de '+MONTHS[dateOf(i).getMonth()]+'</h2>'
+    +'<div>'+(off?'<span class="pill pill-go">Sua folga</span>':'<span class="pill pill-mute">Você trabalha</span>')+'</div>'
+    +'<p class="lead"><b>De folga neste dia:</b> '+(names.length?names.join(', '):'ninguém')+'</p>';
+  reqs.forEach(r=>{h+=reqCardHtml(r);});
+  if(!off){
+    h+=myActive()
+      ?'<p class="hint">Você já tem um pedido em andamento. Cancele ou espere a resposta para pedir outro.</p>'
+      :'<button class="btn btn-warm btn-block" data-action="ask" data-day="'+i+'">Quero folgar neste dia</button>';
+  }else{
+    h+='<p class="hint">Esta é uma das suas folgas. Para folgar em outro dia, toque nele na semana.</p>';
+  }
+  return h+'</section>';
+}
+function renderEscala(){
+  let h='<div class="stack"><div><h1>Olá, Ana</h1><p class="lead" style="margin-top:6px">Escala de '+rangeLabel()+'. Você tem '+D.people[ME].off.length+' folgas na semana (escala 5×2).</p></div>';
+  mine().forEach(r=>{h+=noticeHtml(r);});
+  const help=D.requests.filter(r=>eligible(r,ME).length&&!D.dismissed.includes(r.id));
+  if(help.length){
+    h+='<button class="nudge" data-action="selday" data-day="'+help[0].want+'"><span><b>'+(help.length===1?'1 pedido de troca':help.length+' pedidos de troca')+'</b> combina'+(help.length===1?'':'m')+' com as suas folgas</span><span class="nudge-go">Ver</span></button>';
+  }
+  h+='<div class="week" role="group" aria-label="Dias da semana">'+[0,1,2,3,4,5,6].map(dayBtn).join('')+'</div>';
+  h+='<p class="legend"><span><i class="lg lg-off"></i>Sua folga</span><span><i class="lg lg-req"></i>Pedido de troca</span></p>';
+  h+=dayDetailHtml()+'</div>';
+  $('#pane-escala').innerHTML=h;
+}
+function openAsk(day){
+  const rows=D.people[ME].off.map(d=>radio('offer',String(d),'Folga '+OF[d]+' ('+num(d)+')','',false));
+  rows.push(radio('offer','any','Qualquer uma das duas','Mais chance de alguém aceitar',true));
+  openSheet('<h2 id="sheet-title">Pedir folga '+dayRef(day)+'</h2>'
+    +'<p class="lead">Qual das suas folgas você oferece em troca?</p>'
+    +'<div class="radios">'+rows.join('')+'</div>'
+    +'<p class="small">A equipe vê o pedido na escala. Quando alguém aceitar, o gestor ainda precisa aprovar.</p>'
+    +'<div class="sheet-actions"><button class="btn btn-ghost" data-action="close">Cancelar</button><button class="btn btn-warm" data-action="send-ask" data-day="'+day+'">Enviar pedido</button></div>');
+}
+function openAccept(id){
+  const r=getReq(id), opts=eligible(r,ME);
+  if(!opts.length) return;
+  const rows=opts.map((d,k)=>radio('give',String(d),'Folga '+OF[d]+' ('+num(d)+')','',k===0));
+  openSheet('<h2 id="sheet-title">Aceitar a troca de '+D.people[r.by].name+'?</h2>'
+    +'<p class="lead">Você deixa de folgar '+dayRef(r.want)+' e passa a folgar em:</p>'
+    +'<div class="radios">'+rows.join('')+'</div>'
+    +'<p class="small">O gestor precisa aprovar antes de a troca valer.</p>'
+    +'<div class="sheet-actions"><button class="btn btn-ghost" data-action="close">Voltar</button><button class="btn btn-accent" data-action="confirm-accept" data-id="'+id+'">Confirmar troca</button></div>');
+}
+
+/* ---------- funcionário: atendimento ---------- */
+const modName=m=>m==='online'?'Online':'Presencial';
+function renderAtend(){
+  let h='<div class="stack"><div><h1>Atendimento psicológico</h1><p class="lead" style="margin-top:8px">Benefício da sua empresa, com desconto. Só você vê seus agendamentos. A empresa recebe apenas o total de atendimentos do mês, sem nomes.</p></div>';
+  h+='<aside class="help"><h3>Precisa de ajuda agora?</h3><p>Se o sofrimento está intenso ou você pensa em se machucar, não espere uma consulta. Ligue para o CVV no <a href="tel:188">188</a> (24 horas) ou para o SAMU no <a href="tel:192">192</a>.</p></aside>';
+  if(D.booking){
+    const p=PSIS.find(x=>x.id===D.booking.pid), s=p.slots[D.booking.slot];
+    h+='<div class="notice go"><h3>Atendimento agendado</h3><p>'+p.name+'<br>'+slotLabel(s[0],s[1])+' · '+modName(D.booking.mod)+'<br>Você paga R$ '+p.price+'. Um lembrete chega antes da sessão.</p><button class="btn btn-ghost btn-sm" data-action="cancel-book">Cancelar agendamento</button></div>';
+  }
+  h+='<div class="chips" role="group" aria-label="Filtrar por modalidade">'
+    +[['all','Todos'],['online','Online'],['presencial','Presencial']].map(m=>'<button class="chip" data-action="mod" data-mod="'+m[0]+'" aria-pressed="'+(ui.mod===m[0])+'">'+m[1]+'</button>').join('')+'</div>';
+  PSIS.filter(p=>ui.mod==='all'||p.mods.includes(ui.mod)).forEach((p,k)=>{
+    h+='<article class="card psi"><div class="psi-h"><span class="avatar a'+(k%3)+'" aria-hidden="true">'+p.name.split(' ')[1].charAt(0)+'</span><div><b>'+p.name+'</b><p class="small">'+p.role+'</p></div></div>'
+      +'<div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+p.mods.map(m=>'<span class="pill pill-accent">'+modName(m)+'</span>').join('')+'</div>'
+      +'<div class="psi-f"><div><div class="price">R$ '+p.price+'<s>R$ '+p.full+'</s></div><p class="small">por sessão, com o desconto do benefício</p></div>'
+      +'<button class="btn btn-accent btn-sm" data-action="book" data-pid="'+p.id+'"'+(D.booking?' disabled':'')+'>Ver horários</button></div></article>';
+  });
+  h+='<div class="card stack"><h3>Não sabe quem escolher?</h3>'
+    +(D.triagem
+      ?'<p class="small">Pedido de triagem enviado. Um profissional da rede vai orientar a sua escolha.</p>'
+      :'<p class="small">Peça uma conversa curta de triagem e receba uma indicação.</p><button class="btn btn-ghost btn-sm" data-action="triagem" style="align-self:flex-start">Pedir triagem</button>')
+    +'</div>';
+  h+='<p class="small">Profissionais e valores de exemplo para a demonstração. O site não faz diagnóstico.</p></div>';
+  $('#pane-atend').innerHTML=h;
+}
+function openBook(pid){
+  const p=PSIS.find(x=>x.id===pid);
+  const slots=p.slots.map((s,k)=>radio('slot',String(k),slotLabel(s[0],s[1]),'',k===0));
+  const mods=p.mods.length>1
+    ? '<p class="lead">Como prefere?</p><div class="radios">'+p.mods.map((m,k)=>radio('mod',m,modName(m),'',k===0)).join('')+'</div>'
+    : '<p class="lead">Atendimento '+p.mods[0]+'.</p>';
+  openSheet('<h2 id="sheet-title">Agendar com '+p.name+'</h2>'
+    +'<p class="lead">Escolha um horário</p><div class="radios">'+slots.join('')+'</div>'+mods
+    +'<p class="small" style="margin-top:10px">Você paga R$ '+p.price+' (valor normal R$ '+p.full+'). Valores de exemplo. A empresa não vê este agendamento.</p>'
+    +'<div class="sheet-actions"><button class="btn btn-ghost" data-action="close">Voltar</button><button class="btn btn-accent" data-action="confirm-book" data-pid="'+pid+'">Agendar</button></div>');
+}
+
+/* ---------- gestor ---------- */
+function story(r){
+  const a=D.people[r.by].name;
+  let t=a+' solicitou folga '+dayRef(r.want)+' e ofereceu sua folga '+offText(r.offer)+' em troca.';
+  if(r.status==='pending') t+=' '+D.people[r.acc].name+' aceitou em troca da folga '+OF[r.give]+'.';
+  return t;
+}
+function approveCard(r){
+  const a=D.people[r.by], b=D.people[r.acc];
+  return '<article class="card appr"><p>'+story(r)+'</p><div class="after">'
+    +'<p class="small"><b>'+a.name+'</b> passa a folgar: '+offList(swapOff(a.off,r.give,r.want))+'.</p>'
+    +'<p class="small"><b>'+b.name+'</b> passa a folgar: '+offList(swapOff(b.off,r.want,r.give))+'.</p></div>'
+    +'<div class="btn-row"><button class="btn btn-accent btn-sm" data-action="approve" data-id="'+r.id+'">Aprovar troca</button><button class="btn btn-ghost btn-sm" data-action="reject" data-id="'+r.id+'">Recusar</button></div></article>';
+}
+function matrixHtml(){
+  const head=DAYS.map((d,i)=>'<th scope="col">'+d+'<b>'+num(i)+'</b></th>').join('');
+  const rows=Object.keys(D.people).map(id=>{
+    const p=D.people[id];
+    const cells=DAYS.map((_,i)=>{
+      if(p.off.includes(i)) return '<td class="m-off">Folga</td>';
+      if(D.requests.some(r=>active(r)&&r.by===id&&r.want===i)) return '<td class="m-req">Pede</td>';
+      return '<td></td>';
+    }).join('');
+    return '<tr><th scope="row">'+p.name+'</th>'+cells+'</tr>';
+  }).join('');
+  return '<div class="scroll-x"><table class="mx"><thead><tr><th></th>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function renderGEscala(){
+  const pend=D.requests.filter(r=>r.status==='pending');
+  const open=D.requests.filter(r=>r.status==='open');
+  let h='<div class="stack"><div><h1>Painel da gestão</h1><p class="lead" style="margin-top:6px">Escala de '+rangeLabel()+' da Empresa Exemplo.</p></div>';
+  h+='<div class="sec-h"><h2>Trocas para aprovar</h2><span class="pill '+(pend.length?'pill-warm':'pill-mute')+'">'+pend.length+'</span></div>';
+  h+=pend.length?pend.map(approveCard).join(''):'<p class="card small">Nenhuma troca esperando aprovação.</p>';
+  if(open.length){
+    h+='<div class="sec-h"><h2>Pedidos sem interessados</h2><span class="pill pill-mute">'+open.length+'</span></div><div class="card stack">'
+      +open.map(r=>'<p class="small"><b>'+D.people[r.by].name+'</b> pediu folga '+dayRef(r.want)+' e oferece a folga '+offText(r.offer)+'. Ninguém aceitou ainda.</p>').join('')+'</div>';
+  }
+  h+='<h2>Escala da equipe</h2><div class="card">'+matrixHtml()+'<p class="legend" style="margin-top:10px"><span><i class="lg lg-off"></i>Folga</span><span><i class="lg" style="background:var(--warm-soft);box-shadow:inset 0 0 0 1.5px var(--warm)"></i>Pede folga neste dia</span></p></div>';
+  if(D.history.length){
+    h+='<h2>Decisões desta sessão</h2><div class="card"><ul class="hist">'+D.history.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';
+  }
+  $('#pane-escala').innerHTML=h+'</div>';
+}
+function renderGRelatos(){
+  let h='<div class="stack"><div><h1>Relatos anônimos</h1><p class="lead" style="margin-top:8px">Mensagens enviadas pela equipe sem nome. Servem para entender o que pesa, e não para descobrir quem escreveu.</p></div>';
+  D.relatos.forEach(r=>{
+    h+='<article class="card relato"><div class="row-sb"><span class="pill pill-accent">'+esc(r.cat)+'</span><span class="small">'+r.when+(r.demo?' · exemplo':'')+'</span></div><p class="txt">'+esc(r.text)+'</p></article>';
+  });
+  $('#pane-relatos').innerHTML=h+'</div>';
+}
+function renderGAtend(){
+  $('#pane-atend').innerHTML='<div class="stack"><div><h1>Atendimento psicológico</h1><p class="lead" style="margin-top:8px">A gestão vê só números do conjunto da equipe.</p></div>'
+    +'<div class="tiles"><div class="card tile"><b>'+D.atendMes+'</b><span class="small">atendimentos agendados no mês (exemplo)</span></div><div class="card tile"><b>'+Object.keys(D.people).length+'</b><span class="small">colaboradores com acesso</span></div></div>'
+    +'<div class="card stack"><h3>O que a gestão nunca vê</h3><ul class="hist"><li>Quem agendou um atendimento</li><li>Com qual profissional</li><li>O que foi conversado nas sessões</li></ul></div>'
+    +'<p class="small">Quando um colaborador agenda na aba dele, o total ao lado sobe em uma unidade. É só isso que chega aqui.</p></div>';
+}
+
+/* ---------- navegação ---------- */
+function buildTabs(){
+  $('#tabs').innerHTML=TABS[ui.role].map(t=>'<button class="tab" data-action="tab" data-tab="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+t[2]+'<span>'+t[1]+'</span></button>').join('');
+}
+function renderPane(){
+  if(ui.role==='func'){
+    if(ui.tab==='escala') renderEscala();
+    if(ui.tab==='atend') renderAtend();
+  }else{
+    if(ui.tab==='escala') renderGEscala();
+    if(ui.tab==='relatos') renderGRelatos();
+    if(ui.tab==='atend') renderGAtend();
+  }
+}
+function showTab(t){
+  ui.tab=t;buildTabs();
+  ['escala','atend','relato','relatos'].forEach(k=>{$('#pane-'+k).hidden=(k!==t);});
+  renderPane();
+  window.scrollTo(0,0);
+}
+function login(role){
+  ui.role=role;ui.tab='escala';
+  if(role==='func'){
+    const e=D.requests.find(r=>eligible(r,ME).length&&!D.dismissed.includes(r.id));
+    ui.sel=e?e.want:0;
+  }
+  $('#who').textContent=role==='func'?'Você está como Ana, na Empresa Exemplo.':'Você está como gestão da Empresa Exemplo.';
+  $('#v-login').hidden=true;$('#app').hidden=false;
+  showTab('escala');
+}
+function logout(){
+  closeSheet();ui.role=null;
+  $('#app').hidden=true;$('#v-login').hidden=false;
+  window.scrollTo(0,0);
+}
+
+/* ---------- relato anônimo ---------- */
+function resetRelato(){
+  $('#rel-form').hidden=false;$('#rel-done').hidden=true;$('#rel-err').hidden=true;
+  $('#rel-text').value='';$('#rel-count').textContent='0';$('#rel-cat').selectedIndex=0;
+}
+$('#rel-text').addEventListener('input',e=>{$('#rel-count').textContent=e.target.value.length;});
+$('#rel-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=$('#rel-text').value.trim(), err=$('#rel-err');
+  if(t.length<10){
+    err.textContent='Escreva pelo menos uma frase, com 10 letras ou mais.';err.hidden=false;$('#rel-text').focus();return;
+  }
+  err.hidden=true;
+  D.relatos.unshift({cat:$('#rel-cat').value,text:t,when:'agora'});
+  $('#rel-form').hidden=true;$('#rel-done').hidden=false;$('#rel-done').focus();
+  $('#rel-text').value='';$('#rel-count').textContent='0';
+});
+
+/* ---------- ações ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-action]');
+  if(!b||b.disabled) return;
+  const a=b.dataset.action, id=+b.dataset.id, day=+b.dataset.day;
+  switch(a){
+    case 'login': login(b.dataset.role); break;
+    case 'logout': logout(); break;
+    case 'reset': D=seed();resetRelato();toast('Demonstração reiniciada.'); break;
+    case 'tab': showTab(b.dataset.tab); break;
+    case 'go-atend': showTab('atend'); break;
+    case 'selday': {
+      ui.sel=day;renderEscala();
+      const nb=$('.day[data-day="'+day+'"]');if(nb) nb.focus({preventScroll:true});
+      break;
+    }
+    case 'ask': openAsk(day); break;
+    case 'send-ask': {
+      if(myActive()){closeSheet();break;}
+      const v=$('input[name=offer]:checked').value;
+      D.requests.push({id:++D.seq,by:ME,want:day,offer:v==='any'?D.people[ME].off.slice():[+v],status:'open'});
+      closeSheet();ui.sel=day;renderEscala();
+      toast('Pedido enviado. A equipe já vê na escala.');
+      break;
+    }
+    case 'cancel': D.requests=D.requests.filter(r=>r.id!==id);renderEscala();toast('Pedido cancelado.'); break;
+    case 'accept': openAccept(id); break;
+    case 'confirm-accept': {
+      const r=getReq(id), g=$('input[name=give]:checked');
+      if(!r||!g||r.status!=='open'){closeSheet();break;}
+      r.status='pending';r.acc=ME;r.give=+g.value;
+      closeSheet();renderEscala();
+      toast('Troca solicitada, aguardando aprovação do gestor.');
+      break;
+    }
+    case 'dismiss': D.dismissed.push(id);renderEscala(); break;
+    case 'undismiss': D.dismissed=D.dismissed.filter(x=>x!==id);renderEscala(); break;
+    case 'ack': {const r=getReq(id);if(r) r.ack=true;renderEscala();break;}
+    case 'mod': ui.mod=b.dataset.mod;renderAtend(); break;
+    case 'triagem': D.triagem=true;renderAtend();toast('Pedido de triagem enviado.'); break;
+    case 'book': openBook(b.dataset.pid); break;
+    case 'confirm-book': {
+      const p=PSIS.find(x=>x.id===b.dataset.pid), s=$('input[name=slot]:checked'), m=$('input[name=mod]:checked');
+      D.booking={pid:p.id,slot:+s.value,mod:m?m.value:p.mods[0]};
+      D.atendMes++;closeSheet();renderAtend();
+      toast('Atendimento agendado. Sua empresa não vê este agendamento.');
+      break;
+    }
+    case 'cancel-book': D.booking=null;D.atendMes--;renderAtend();toast('Agendamento cancelado.'); break;
+    case 'rel-another': resetRelato();$('#rel-text').focus(); break;
+    case 'approve': {
+      const r=getReq(id);if(!r||r.status!=='pending') break;
+      const x=D.people[r.by], y=D.people[r.acc];
+      x.off=swapOff(x.off,r.give,r.want);y.off=swapOff(y.off,r.want,r.give);
+      r.status='approved';D.history.unshift('Aprovada: '+x.name+' e '+y.name+' trocaram folgas ('+LOW[r.want]+' e '+LOW[r.give]+').');
+      renderGEscala();toast('Troca aprovada. A escala foi atualizada.');
+      break;
+    }
+    case 'reject': {
+      const r=getReq(id);if(!r||r.status!=='pending') break;
+      r.status='rejected';D.history.unshift('Recusada: pedido de '+D.people[r.by].name+' para folgar '+ON[r.want]+'.');
+      renderGEscala();toast('Troca recusada. A escala continua igual.');
+      break;
+    }
+    case 'close': closeSheet(); break;
+    case 'close-bd': if(e.target===b) closeSheet(); break;
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden) closeSheet();});
+})();
+</script>
+
+
+</body>
+</html>

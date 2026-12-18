@@ -1,0 +1,178 @@
+/* ==========================================================
+   climaRH · data.js
+   Objeto global CRH, datas, dados de exemplo e regras da troca de folgas.
+   Carregue este arquivo primeiro.
+   ========================================================== */
+'use strict';
+
+const CRH = {
+  EU: 'ana',          // funcionária usada na demonstração
+  estado: null,       // dados da sessão (veja novoEstado)
+  acoes: {},          // ações de clique, registradas por cada módulo
+  renderizadores: {}, // funções que desenham cada aba, por perfil
+  ui: {
+    perfil: null,         // 'func' ou 'gestor'
+    aba: 'home',
+    diaSel: 0,
+    modalidade: 'todas',
+    relatoView: 'novo',   // 'novo' ou 'respostas'
+    relatoEnviado: false,
+    filtroMsg: 'todos'
+  }
+};
+
+/* ---------- utilidades ---------- */
+CRH.$ = (seletor, raiz) => (raiz || document).querySelector(seletor);
+CRH.esc = texto => String(texto).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+CRH.reais = valor => 'R$ ' + valor;
+CRH.pad = n => String(n).padStart(2, '0');
+
+/* ---------- datas: a escala mostrada é sempre a da semana seguinte ---------- */
+CRH.NOMES_DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+CRH.DIAS_CURTOS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+CRH.DIAS_LONGOS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+CRH.NO_DIA = CRH.NOMES_DIAS.map((d, i) => (i < 5 ? 'na ' : 'no ') + d);
+CRH.NO_DIA_LONGO = CRH.DIAS_LONGOS.map((d, i) => (i < 5 ? 'na ' : 'no ') + d.toLowerCase());
+CRH.DE_DIA = CRH.NOMES_DIAS.map(d => 'de ' + d);
+CRH.MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+CRH.MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+CRH.inicioSemana = (() => {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  const diaSemana = (d.getDay() + 6) % 7;      // segunda = 0
+  d.setDate(d.getDate() + 7 - diaSemana);      // próxima segunda
+  return d;
+})();
+CRH.data = i => { const d = new Date(CRH.inicioSemana); d.setDate(d.getDate() + i); return d; };
+CRH.num = i => CRH.data(i).getDate();
+CRH.noDia = i => CRH.NO_DIA[i] + ' (' + CRH.num(i) + ')';                 // "na quarta (23)"
+CRH.noDiaLongo = i => CRH.NO_DIA_LONGO[i] + ' (' + CRH.num(i) + ')';      // "na quarta-feira (23)"
+CRH.deDia = i => CRH.DE_DIA[i];
+CRH.listaOu = lista => lista.map(CRH.deDia).join(' ou ');
+CRH.listaE = lista => lista.map(d => CRH.NOMES_DIAS[d]).join(' e ');
+CRH.dataLonga = i => {                                                   // "dia 25 de dezembro (sexta-feira)"
+  const d = CRH.data(i);
+  return 'dia ' + CRH.pad(d.getDate()) + ' de ' + CRH.MESES[d.getMonth()] + ' (' + CRH.NOMES_DIAS[i] + (i < 5 ? '-feira' : '') + ')';
+};
+CRH.horario = (i, hora) => CRH.DIAS_CURTOS[i] + ', ' + CRH.pad(CRH.num(i)) + '/' + CRH.pad(CRH.data(i).getMonth() + 1) + ' · ' + hora;
+CRH.periodo = () => {
+  const a = CRH.data(0), b = CRH.data(6);
+  return a.getMonth() === b.getMonth()
+    ? a.getDate() + ' a ' + b.getDate() + ' de ' + CRH.MESES[b.getMonth()]
+    : a.getDate() + ' de ' + CRH.MESES_CURTOS[a.getMonth()] + ' a ' + b.getDate() + ' de ' + CRH.MESES_CURTOS[b.getMonth()];
+};
+CRH.isoDiasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + CRH.pad(d.getMonth() + 1) + '-' + CRH.pad(d.getDate()); };
+CRH.isoHoje = () => CRH.isoDiasAtras(0);
+CRH.fmtIso = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+CRH.ultimosMeses = n => {
+  const hoje = new Date(), lista = [];
+  for (let k = n - 1; k >= 0; k--) lista.push(CRH.MESES_CURTOS[new Date(hoje.getFullYear(), hoje.getMonth() - k, 1).getMonth()]);
+  return lista;
+};
+
+/* ---------- catálogos ---------- */
+CRH.CATEGORIAS = ['Escala e folgas', 'Carga de trabalho', 'Pausas e descanso', 'Relação com a liderança', 'Ambiente e colegas', 'Outro assunto'];
+CRH.TIPOS = {
+  relato:   { rotulo: 'Relato',   plural: 'Relatos' },
+  denuncia: { rotulo: 'Denúncia', plural: 'Denúncias' },
+  sugestao: { rotulo: 'Sugestão', plural: 'Sugestões' }
+};
+/* cheio = preço de mercado; parceiro = preço da rede parceira (o "valor do atendimento") */
+CRH.PSICOS = [
+  { id: 'p1', nome: 'Dra. Helena Martins', papel: 'Psicóloga clínica', temas: ['Ansiedade', 'Estresse no trabalho'], mods: ['online', 'presencial'], cheio: 120, parceiro: 80, horarios: [[1, '19h'], [3, '18h'], [5, '9h']] },
+  { id: 'p2', nome: 'Dr. Paulo Nogueira', papel: 'Psicólogo clínico', temas: ['Sono', 'Esgotamento'], mods: ['online'], cheio: 100, parceiro: 70, horarios: [[0, '20h'], [2, '19h'], [4, '18h']] },
+  { id: 'p3', nome: 'Dra. Camila Torres', papel: 'Psicóloga organizacional', temas: ['Rotina de trabalho', 'Autoestima'], mods: ['presencial'], cheio: 130, parceiro: 90, horarios: [[1, '12h'], [3, '12h'], [5, '10h']] },
+  { id: 'p4', nome: 'Dr. André Lacerda', papel: 'Psicólogo clínico', temas: ['Luto', 'Relacionamentos'], mods: ['online', 'presencial'], cheio: 110, parceiro: 80, horarios: [[2, '20h'], [4, '19h'], [6, '10h']] }
+];
+CRH.preco = (psi, plano) => plano === 'subsidiado'
+  ? { valor: psi.parceiro, paga: psi.parceiro / 2, empresa: psi.parceiro / 2 }
+  : { valor: psi.parceiro, paga: psi.parceiro, empresa: 0, desconto: Math.round((1 - psi.parceiro / psi.cheio) * 100) };
+CRH.valorMedio = () => CRH.PSICOS.reduce((soma, p) => soma + p.parceiro, 0) / CRH.PSICOS.length;
+CRH.nomeModalidade = m => (m === 'online' ? 'Online' : 'Presencial');
+
+/* ---------- dados de exemplo (cada "Reiniciar demonstração" recria tudo) ---------- */
+CRH.novoEstado = () => ({
+  pessoas: {
+    ana:    { nome: 'Ana',    folgas: [3, 6] },
+    maria:  { nome: 'Maria',  folgas: [0, 4] },
+    carlos: { nome: 'Carlos', folgas: [2, 5] },
+    joao:   { nome: 'João',   folgas: [1, 6] },
+    paula:  { nome: 'Paula',  folgas: [0, 3] },
+    rafael: { nome: 'Rafael', folgas: [2, 4] },
+    bianca: { nome: 'Bianca', folgas: [1, 5] },
+    diego:  { nome: 'Diego',  folgas: [0, 6] }
+  },
+  /* por = quem pede · quer = dia que quer folgar · oferece = folgas que oferece
+     aceito = quem aceitou · troca = folga oferecida que o colega assumiu */
+  pedidos: [
+    { id: 1, por: 'maria',  quer: 2, oferece: [0, 4], status: 'pendente', aceito: 'carlos', troca: 4 },
+    { id: 2, por: 'joao',   quer: 3, oferece: [1, 6], status: 'aberto' },
+    { id: 3, por: 'bianca', quer: 0, oferece: [5],    status: 'aberto' }
+  ],
+  seqPedido: 3,
+  mensagens: [
+    { id: 1, tipo: 'denuncia', cat: 'Ambiente e colegas', texto: 'O colaborador Bruno faz piadas de baixo calão aos estoquistas, gerando constrangimento.', ocorrido: { data: CRH.isoDiasAtras(2), hora: '15:30' }, quando: 'há 1 dia', autor: 'outro', exemplo: true, resposta: null },
+    { id: 2, tipo: 'sugestao', cat: 'Pausas e descanso', texto: 'Poderíamos ter um espaço de descanso, com poltronas e silêncio, para usar na pausa do almoço.', ocorrido: null, quando: 'há 3 dias', autor: 'outro', exemplo: true, resposta: null },
+    { id: 3, tipo: 'sugestao', cat: 'Escala e folgas', texto: 'Seria bom a escala sair com mais antecedência, para a gente conseguir marcar consultas e outros compromissos.', ocorrido: null, quando: 'há 5 dias', autor: 'outro', exemplo: true, resposta: null }
+  ],
+  seqMsg: 3,
+  avisos: [
+    { id: 1, titulo: 'Pedidos de troca de folga', texto: 'A escala da próxima semana já está publicada. Pedidos de troca podem ser feitos até quarta-feira, às 18h.', quando: 'há 2 dias' },
+    { id: 2, titulo: 'Roda de conversa sobre sono e descanso', texto: 'Na sexta-feira, às 15h, teremos uma roda de conversa com uma psicóloga da rede parceira. A participação é opcional.', quando: 'há 4 dias' }
+  ],
+  seqAviso: 2,
+  plano: 'basico',            // 'basico' ou 'subsidiado'
+  agendamento: null,          // { pid, horario, mod }
+  triagem: false,
+  atendMes: 12,
+  atendHistorico: [4, 6, 7, 9, 10],   // cinco meses anteriores (exemplo)
+  trocasMes: 6,
+  dispensados: [],
+  historico: []
+});
+CRH.estado = CRH.novoEstado();
+
+/* ---------- regras da troca de folgas ---------- */
+CRH.ativo = pedido => pedido.status === 'aberto' || pedido.status === 'pendente';
+CRH.pedido = id => CRH.estado.pedidos.find(r => r.id === id);
+/* folgas que a pessoa pode assumir: só quem folga no dia pedido aceita,
+   e a folga oferecida não pode ser uma que ela já tem */
+CRH.elegiveis = (pedido, pessoaId) => {
+  const p = CRH.estado.pessoas[pessoaId];
+  if (pedido.por === pessoaId || pedido.status !== 'aberto' || !p.folgas.includes(pedido.quer)) return [];
+  return pedido.oferece.filter(d => !p.folgas.includes(d));
+};
+CRH.trocaFolgas = (folgas, tira, poe) => folgas.filter(d => d !== tira).concat(poe).sort((a, b) => a - b);
+CRH.meuPedidoAtivo = () => CRH.estado.pedidos.find(r => r.por === CRH.EU && CRH.ativo(r));
+CRH.minhasTrocas = () => CRH.estado.pedidos.filter(r => {
+  if (r.por !== CRH.EU && r.aceito !== CRH.EU) return false;
+  if (r.status === 'aberto') return r.por === CRH.EU;
+  if (r.status === 'pendente') return true;
+  return !r.lido;
+});
+/* texto de cada situação da troca, do ponto de vista da Ana */
+CRH.infoTroca = r => {
+  const eu = r.por === CRH.EU, nome = id => CRH.estado.pessoas[id].nome;
+  if (r.status === 'aberto') {
+    return { tom: 'quente', titulo: 'Seu pedido está aberto', cancelar: true,
+      texto: 'Você pediu folga ' + CRH.noDia(r.quer) + ' e oferece a folga ' + CRH.listaOu(r.oferece) + '. Ninguém aceitou ainda.' };
+  }
+  if (r.status === 'pendente') {
+    return { tom: 'quente', titulo: 'Troca solicitada, aguardando aprovação',
+      texto: eu
+        ? nome(r.aceito) + ' aceitou em troca da folga ' + CRH.deDia(r.troca) + '. O gestor precisa aprovar.'
+        : 'Você aceitou o pedido de ' + nome(r.por) + ': folgaria ' + CRH.noDia(r.troca) + ' no lugar da folga ' + CRH.deDia(r.quer) + '. O gestor precisa aprovar.' };
+  }
+  if (r.status === 'aprovado') {
+    const folga = eu ? r.quer : r.troca, trabalha = eu ? r.troca : r.quer;
+    return { tom: 'go', titulo: 'Sua troca de folga foi aprovada', ciente: true,
+      texto: 'Você folga ' + CRH.noDiaLongo(folga) + ' e trabalha ' + CRH.noDiaLongo(trabalha) + '.' };
+  }
+  return { tom: 'quente', titulo: 'Troca não aprovada', ciente: true,
+    texto: 'O gestor não aprovou. Sua escala continua como estava.' };
+};
+
+/* ---------- mensagens (relatos, denúncias e sugestões) ---------- */
+CRH.respostasNaoLidas = () => CRH.estado.mensagens.filter(m => m.resposta && !m.resposta.lida).length;
+CRH.semResposta = () => CRH.estado.mensagens.filter(m => !m.resposta);
