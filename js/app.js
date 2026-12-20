@@ -9,15 +9,16 @@
 
   /* abas do rodapé: [id, rótulo, ícone] */
   const ABAS = {
-    func: [['home', 'Home', 'home'], ['escala', 'Escala', 'cal'], ['atend', 'Atendimento', 'heart'], ['relatos', 'Relatos', 'chat']],
-    gestor: [['home', 'Home', 'home'], ['escala', 'Escala', 'cal'], ['relatos', 'Relatos', 'chat'], ['atend', 'Atendimento', 'heart'], ['planos', 'Planos', 'plano']]
+    func: [['home', 'Home', 'home'], ['escala', 'Escala', 'cal'], ['atend', 'Atendimento', 'heart'], ['relatos', 'Relatos', 'chat'], ['clima', 'Clima', 'sol']],
+    gestor: [['home', 'Home', 'home'], ['escala', 'Escala', 'cal'], ['relatos', 'Relatos', 'chat'], ['atend', 'Atendimento', 'heart'], ['clima', 'Clima', 'sol'], ['planos', 'Planos', 'plano']]
   };
-  const TODAS = ['home', 'escala', 'atend', 'relatos', 'planos'];
+  const TODAS = ['home', 'escala', 'atend', 'relatos', 'clima', 'planos'];
 
   CRH.atualizarAbas = () => {
     const { perfil, aba } = CRH.ui;
     if (!perfil) return;
     const novas = perfil === 'func' ? CRH.respostasNaoLidas() : 0;
+    $('#abas').dataset.n = ABAS[perfil].length;
     $('#abas').innerHTML = ABAS[perfil].map(t =>
       `<button class="aba-btn" data-action="aba" data-aba="${t[0]}"${aba === t[0] ? ' aria-current="page"' : ''}>${CRH.icone(t[2])}<span>${t[1]}</span>` +
       (t[0] === 'relatos' && novas ? '<i class="aba-ponto" aria-label="resposta nova"></i>' : '') + '</button>').join('');
@@ -39,7 +40,7 @@
   function reiniciar() {
     CRH.fecharFolha();
     CRH.estado = CRH.novoEstado();
-    Object.assign(CRH.ui, { aba: 'home', diaSel: 0, modalidade: 'todas', relatoView: 'novo', relatoEnviado: false, filtroMsg: 'todos' });
+    Object.assign(CRH.ui, { aba: 'home', diaSel: 0, modalidade: 'todas', relatoView: 'novo', relatoEnviado: false, filtroMsg: 'todos', climaEnviado: false });
     TODAS.forEach(k => { $('#pane-' + k).innerHTML = ''; });
   }
 

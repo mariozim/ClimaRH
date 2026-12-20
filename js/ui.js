@@ -12,11 +12,15 @@ CRH.ICONES = {
   pulso: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8.5 12h2l1.2-2 1.6 4 1.2-2h1.5"/>',
   chat: '<path d="M4 5h16v11H10l-6 4z"/>',
   megafone: '<path d="M3 11v2a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
   plano: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2 0 3 5 1.5 5 4.5 0 1.2-1 2-2.5 2-1 0-2-.5-2.5-1.5M12 6.5V8m0 8v1.5"/>'
 };
 CRH.icone = nome => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + CRH.ICONES[nome] + '</svg>';
 
 CRH.pill = (texto, classe) => '<span class="pill pill-' + classe + '">' + texto + '</span>';
+
+/* etiqueta do nível de clima: tenso (laranja), moderado (amarelo), tranquilo (verde) */
+CRH.pillNivel = nivel => CRH.pill(CRH.NIVEIS[nivel].rotulo, CRH.NIVEIS[nivel].cor);
 
 /* etiqueta do tipo de mensagem: denúncia chama mais atenção */
 CRH.pillTipo = tipo => CRH.pill(CRH.TIPOS[tipo].rotulo, { relato: 'sol', denuncia: 'quente', sugestao: 'go' }[tipo]);
@@ -68,8 +72,8 @@ CRH.avatar = (id, classe) => '<span class="avatar ' + classe + '" aria-hidden="t
 CRH.classeAvatar = id => 'av' + (Object.keys(CRH.estado.pessoas).indexOf(id) % 3);
 
 /* cartão do quadro de avisos (usado na Home do funcionário) */
-CRH.ICONE_AVISO = { gestao: 'megafone', atendimento: 'heart', troca: 'cal', relato: 'chat', plano: 'plano' };
-CRH.ROTULO_AVISO = { gestao: 'Aviso da gestão', atendimento: 'Atendimento', troca: 'Troca de folga', relato: 'Relatos', plano: 'Seu plano' };
+CRH.ICONE_AVISO = { gestao: 'megafone', atendimento: 'heart', troca: 'cal', relato: 'chat', plano: 'plano', clima: 'sol' };
+CRH.ROTULO_AVISO = { gestao: 'Aviso da gestão', atendimento: 'Atendimento', troca: 'Troca de folga', relato: 'Relatos', plano: 'Seu plano', clima: 'Clima' };
 CRH.htmlAviso = a => {
   let botao = '';
   if (a.acao) {

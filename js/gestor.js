@@ -80,15 +80,7 @@
         <p class="small">Só o total da equipe. A gestão nunca vê quem agendou. Valores de exemplo.</p>
       </section>
 
-      <section class="card pilha" aria-labelledby="g3">
-        <h2 id="g3">Bem-estar da equipe</h2>
-        <div class="barras">
-          ${barra('Esgotamento ao fim do dia', 45, 100, '', '45%')}
-          ${barra('Sono prejudicado pelo trabalho', 36, 100, '', '36%')}
-          ${barra('Não consegue desligar do trabalho', 32, 100, '', '32%')}
-        </div>
-        <p class="small">Funcionários em alerta (nota 4 ou 5), na pesquisa do grupo com 22 pessoas. Grupos com menos de 5 respostas não aparecem.</p>
-      </section>
+      ${CRH.blocoClimaResumo()}
 
       <div class="card linha-sb"><div><b>Plano ${s.plano === 'subsidiado' ? 'subsidiado' : 'básico'}</b><p class="small">${s.plano === 'subsidiado' ? 'A empresa paga 50% de cada atendimento.' : 'Colaboradores têm desconto nos parceiros.'}</p></div><button class="btn btn-neutro btn-sm" data-action="ir" data-aba="planos">Ver planos</button></div>
     </div>`;

@@ -56,6 +56,15 @@
       });
     }
 
+    if (!CRH.ui.climaEnviado) {
+      lista.push({
+        tipo: 'clima',
+        titulo: 'Como está o clima na empresa?',
+        texto: 'Leva poucos segundos e é anônimo. Deslize a barra entre tenso, moderado e tranquilo.',
+        acao: { rotulo: 'Avaliar o clima', aba: 'clima' }
+      });
+    }
+
     s.avisos.forEach(a => lista.push({ tipo: 'gestao', titulo: a.titulo, texto: a.texto, quando: a.quando }));
 
     lista.push(s.plano === 'subsidiado'

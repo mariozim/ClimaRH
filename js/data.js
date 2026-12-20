@@ -17,7 +17,8 @@ const CRH = {
     modalidade: 'todas',
     relatoView: 'novo',   // 'novo' ou 'respostas'
     relatoEnviado: false,
-    filtroMsg: 'todos'
+    filtroMsg: 'todos',
+    climaEnviado: false
   }
 };
 
@@ -91,6 +92,50 @@ CRH.preco = (psi, plano) => plano === 'subsidiado'
 CRH.valorMedio = () => CRH.PSICOS.reduce((soma, p) => soma + p.parceiro, 0) / CRH.PSICOS.length;
 CRH.nomeModalidade = m => (m === 'online' ? 'Online' : 'Presencial');
 
+/* ---------- clima: avaliação anônima (tenso, moderado, tranquilo) ---------- */
+CRH.NIVEIS = {
+  tenso:     { rotulo: 'Tenso',     cor: 'quente', valor: 15, texto: 'Clima pesado, com pressão ou conflito.' },
+  moderado:  { rotulo: 'Moderado',  cor: 'sol',    valor: 50, texto: 'Clima misto, com altos e baixos.' },
+  tranquilo: { rotulo: 'Tranquilo', cor: 'go',     valor: 85, texto: 'Clima leve, com apoio entre colegas.' }
+};
+CRH.nivelDe = v => (v < 34 ? 'tenso' : v < 67 ? 'moderado' : 'tranquilo');
+CRH.isoDe = d => d.getFullYear() + '-' + CRH.pad(d.getMonth() + 1) + '-' + CRH.pad(d.getDate());
+/* dia i (0 = segunda) da semana ATUAL, em AAAA-MM-DD */
+CRH.diaAtualIso = i => {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i);
+  return CRH.isoDe(d);
+};
+CRH.mesAtualRef = () => CRH.isoHoje().slice(0, 7);
+CRH.periodoAtual = () => {
+  const a = new Date(CRH.diaAtualIso(0) + 'T12:00:00'), b = new Date(CRH.diaAtualIso(6) + 'T12:00:00');
+  return a.getMonth() === b.getMonth()
+    ? a.getDate() + ' a ' + b.getDate() + ' de ' + CRH.MESES[b.getMonth()]
+    : a.getDate() + ' de ' + CRH.MESES_CURTOS[a.getMonth()] + ' a ' + b.getDate() + ' de ' + CRH.MESES_CURTOS[b.getMonth()];
+};
+/* avaliação entra na semana atual se for de um dia dela ou da semana inteira */
+CRH.naSemanaAtual = r => (r.periodo === 'dia' && r.ref >= CRH.diaAtualIso(0) && r.ref <= CRH.diaAtualIso(6)) ||
+  (r.periodo === 'semana' && r.ref === CRH.diaAtualIso(0));
+CRH.resumoClima = lista => {
+  const res = { n: lista.length, tenso: 0, moderado: 0, tranquilo: 0, media: 0 };
+  lista.forEach(r => { res[r.nivel]++; res.media += r.valor; });
+  if (res.n) res.media /= res.n;
+  return res;
+};
+/* avaliações de exemplo: só dos dias que já passaram na semana atual, sem nenhum nome */
+CRH.climaExemplo = () => {
+  const porDia = [[1, 3, 5], [2, 4, 3], [4, 3, 2], [3, 4, 2], [2, 3, 4], [1, 2, 3], [0, 1, 2]];   // tenso, moderado, tranquilo
+  const hoje = (new Date().getDay() + 6) % 7, lista = [];
+  const juntar = (periodo, ref, c) => ['tenso', 'moderado', 'tranquilo'].forEach((nivel, k) => {
+    for (let n = 0; n < c[k]; n++) lista.push({ periodo, ref, nivel, valor: CRH.NIVEIS[nivel].valor });
+  });
+  porDia.forEach((c, i) => { if (i <= hoje) juntar('dia', CRH.diaAtualIso(i), c); });
+  juntar('semana', CRH.diaAtualIso(0), [2, 4, 3]);
+  juntar('mes', CRH.mesAtualRef(), [3, 6, 4]);
+  return lista;
+};
+
 /* ---------- dados de exemplo (cada "Reiniciar demonstração" recria tudo) ---------- */
 CRH.novoEstado = () => ({
   pessoas: {
@@ -129,7 +174,8 @@ CRH.novoEstado = () => ({
   atendHistorico: [4, 6, 7, 9, 10],   // cinco meses anteriores (exemplo)
   trocasMes: 6,
   dispensados: [],
-  historico: []
+  historico: [],
+  clima: CRH.climaExemplo()   // { periodo: 'dia'|'semana'|'mes', ref, nivel, valor }, sem identificação
 });
 CRH.estado = CRH.novoEstado();
 
