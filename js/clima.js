@@ -1,8 +1,11 @@
 /* ==========================================================
    climaRH · clima.js
-   Aba Clima. Funcionário: avalia o clima da empresa com uma barra
-   (tenso, moderado, tranquilo), sem se identificar, para um dia, a semana
-   ou o mês. Gestor: vê o resultado do conjunto em gráficos.
+   Aba Clima.
+   Funcionário: avalia o clima da empresa com uma barra (tenso, moderado,
+   tranquilo), sem se identificar, para um dia, a semana ou o mês. A avaliação
+   é obrigatória. Se quiser, envia um relato junto (relato só vai com avaliação).
+   Cada dia avaliado vale +1% de desconto nos psicólogos, até 5%.
+   Gestor: vê o resultado do conjunto em gráficos.
    ========================================================== */
 (function () {
   'use strict';
@@ -13,9 +16,19 @@
   const NIVEIS = ['tenso', 'moderado', 'tranquilo'];
 
   /* ======================================================
-     FUNCIONÁRIO · avaliação anônima
+     FUNCIONÁRIO · avaliação anônima + relato opcional
      ====================================================== */
   const PERIODOS = { dia: 'Um dia', semana: 'Semana', mes: 'Mês' };
+  let escolheu = false;   // a pessoa já mexeu na barra? (a avaliação é obrigatória)
+
+  function htmlRecompensa() {
+    const b = CRH.bonusParticipacao(), max = CRH.BONUS_MAX;
+    const passos = Array.from({ length: max }, (_, i) => `<i class="passo${i < b ? ' on' : ''}"></i>`).join('');
+    return `<section class="card pilha" aria-labelledby="rec-t">
+      <div class="linha-sb"><h2 id="rec-t">Seu desconto por participar</h2>${CRH.pill(b + '% de ' + max + '%', b ? 'go' : 'mudo')}</div>
+      <div class="passos" role="img" aria-label="${b} de ${max} etapas">${passos}</div>
+      <p class="small">Cada dia avaliado vale +1% de desconto nos psicólogos, até ${max}%, contando os últimos 30 dias. Guardamos só que você participou, nunca o que respondeu.</p></section>`;
+  }
 
   function htmlFormulario() {
     const hoje = CRH.isoHoje();
@@ -29,12 +42,24 @@
       </div>
       <p class="small" id="clima-ref"></p>
       <div class="campo">
-        <label for="clima-barra">Como você avalia o clima da empresa?</label>
-        <input type="range" id="clima-barra" min="0" max="100" step="1" value="50">
+        <label for="clima-barra">Como você avalia o clima da empresa? (obrigatório)</label>
+        <input type="range" id="clima-barra" class="sem-escolha" min="0" max="100" step="1" value="50">
         <div class="clima-rotulos" aria-hidden="true"><span>Tenso</span><span>Moderado</span><span>Tranquilo</span></div>
       </div>
       <div class="clima-leitura" id="clima-leitura" aria-live="polite"></div>
-      <button type="submit" class="btn btn-primario btn-bloco">Enviar avaliação anônima</button>
+
+      <fieldset class="campo bloco-relato">
+        <legend>Quer contar mais? Envie um relato (opcional)</legend>
+        <p class="small">Para enviar um relato, a avaliação do clima acima é obrigatória. Se quiser enviar só a avaliação, deixe o relato em branco.</p>
+        <label for="clima-cat" class="small">Sobre o que é?</label>
+        <select id="clima-cat">${CRH.CATEGORIAS.map(c => `<option>${c}</option>`).join('')}</select>
+        <label for="clima-relato" class="small">O que está acontecendo?</label>
+        <textarea id="clima-relato" maxlength="600" placeholder="Escreva do seu jeito. É anônimo."></textarea>
+        <div class="contador"><span id="clima-conta">0</span>/600</div>
+      </fieldset>
+
+      <p class="erro" id="clima-erro" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primario btn-bloco" id="clima-enviar">Enviar avaliação anônima</button>
     </form>`;
   }
 
@@ -44,14 +69,19 @@
       <h2>Avaliação enviada</h2>
       <div>${CRH.pillNivel(u.nivel)}</div>
       <p class="lead">Obrigado. Sua avaliação entra no total da equipe e a gestão não vê quem enviou.</p>
+      ${u.relato ? '<p class="lead">Seu relato foi enviado junto, sem nome. Se a gestão responder, a resposta aparece na aba Sugestões, em Respostas.</p>' : ''}
+      <p class="lead">Seu desconto por participar agora é de <b>${CRH.bonusParticipacao()}%</b> (máximo ${CRH.BONUS_MAX}%).</p>
       <div class="btns"><button class="btn btn-neutro btn-sm" data-action="clima-outro">Avaliar outro período</button></div></div>`;
   }
 
   function renderClimaFunc() {
+    escolheu = false;
     $('#pane-clima').innerHTML = `<div class="pilha">
       <div class="titulo-bloco"><h1>Clima</h1><p class="lead">Como está o clima na empresa? Sua avaliação é anônima: nenhum nome é pedido nem guardado.</p></div>
+      ${htmlRecompensa()}
       ${CRH.ui.climaEnviado ? htmlEnviado() : htmlFormulario()}
-      <p class="small">A gestão vê só o resultado do conjunto, e apenas quando há avaliações suficientes para não expor ninguém.</p></div>`;
+      <p class="small">A gestão vê só o resultado do conjunto, e apenas quando há avaliações suficientes para não expor ninguém.</p>
+      ${CRH.linhaCVV()}</div>`;
     if (!CRH.ui.climaEnviado) atualizarFormulario();
   }
 
@@ -61,31 +91,53 @@
   }
   function atualizarFormulario() {
     const periodo = periodoMarcado(), barra = $('#clima-barra');
-    const nivel = CRH.nivelDe(+barra.value), info = CRH.NIVEIS[nivel];
     $('#clima-dia').hidden = periodo !== 'dia';
     $('#clima-ref').textContent = periodo === 'semana' ? 'Semana de ' + CRH.periodoAtual()
       : periodo === 'mes' ? 'Mês de ' + CRH.MESES[new Date().getMonth()] + ' de ' + new Date().getFullYear() : '';
     $('#clima-ref').hidden = periodo === 'dia';
-    barra.setAttribute('aria-valuetext', info.rotulo);
-    $('#clima-leitura').innerHTML = CRH.pillNivel(nivel) + '<p class="lead">' + info.texto + '</p>';
+    barra.classList.toggle('sem-escolha', !escolheu);
+    if (escolheu) {
+      const nivel = CRH.nivelDe(+barra.value);
+      barra.setAttribute('aria-valuetext', CRH.NIVEIS[nivel].rotulo);
+      $('#clima-leitura').innerHTML = CRH.pillNivel(nivel) + '<p class="lead">' + CRH.NIVEIS[nivel].texto + '</p>';
+    } else {
+      barra.setAttribute('aria-valuetext', 'Nenhuma opção escolhida');
+      $('#clima-leitura').innerHTML = '<p class="lead">Deslize a barra para escolher. A avaliação do clima é obrigatória.</p>';
+    }
+    const temRelato = $('#clima-relato').value.trim().length > 0;
+    $('#clima-enviar').textContent = temRelato ? 'Enviar avaliação e relato' : 'Enviar avaliação anônima';
   }
 
   document.addEventListener('change', e => { if (e.target.name === 'clima-periodo') atualizarFormulario(); });
-  document.addEventListener('input', e => { if (e.target.id === 'clima-barra') atualizarFormulario(); });
+  document.addEventListener('input', e => {
+    if (e.target.id === 'clima-barra') { escolheu = true; $('#clima-erro').hidden = true; atualizarFormulario(); }
+    if (e.target.id === 'clima-relato') { $('#clima-conta').textContent = e.target.value.length; atualizarFormulario(); }
+  });
   document.addEventListener('submit', e => {
     if (e.target.id !== 'clima-form') return;
     e.preventDefault();
+    const s = S(), erro = $('#clima-erro'), relato = $('#clima-relato').value.trim();
+    const falha = (msg, campo) => { erro.textContent = msg; erro.hidden = false; if (campo) campo.focus(); };
+    if (!escolheu) { falha('Escolha o clima na barra antes de enviar. A avaliação é obrigatória, com ou sem relato.', $('#clima-barra')); return; }
+    if (relato && relato.length < 10) { falha('Escreva pelo menos uma frase no relato, com 10 letras ou mais, ou deixe em branco.', $('#clima-relato')); return; }
+
     const periodo = periodoMarcado(), valor = +$('#clima-barra').value, nivel = CRH.nivelDe(valor);
     const ref = periodo === 'dia' ? ($('#clima-data').value || CRH.isoHoje())
       : periodo === 'semana' ? CRH.diaAtualIso(0) : CRH.mesAtualRef();
-    S().clima.push({ periodo, ref, nivel, valor });      // sem nome, sem identificação
+    s.clima.push({ periodo, ref, nivel, valor });                       // sem nome, sem identificação
+    if (relato) {
+      s.mensagens.unshift({ id: ++s.seqMsg, tipo: 'relato', cat: $('#clima-cat').value, texto: relato, ocorrido: null, quando: 'agora',
+        autor: CRH.EU, exemplo: false, resposta: null, climaNivel: nivel });
+    }
+    if (!s.participacoes.includes(CRH.isoHoje())) s.participacoes.push(CRH.isoHoje());   // só a data da participação
+
     CRH.ui.climaEnviado = true;
-    CRH.ui.climaUltimo = { nivel };
+    CRH.ui.climaUltimo = { nivel, relato: !!relato };
     renderClimaFunc();
     CRH.atualizarAbas();
     const feito = $('#clima-feito');
     if (feito) feito.focus();
-    toast('Avaliação enviada. Ela é anônima.');
+    toast(relato ? 'Avaliação e relato enviados. Tudo é anônimo.' : 'Avaliação enviada. Ela é anônima.');
   });
 
   /* ======================================================
@@ -163,7 +215,7 @@
         ${linhaPeriodo('Semana inteira', s.clima.filter(r => r.periodo === 'semana' && r.ref === CRH.diaAtualIso(0)))}
         ${linhaPeriodo('Mês inteiro', s.clima.filter(r => r.periodo === 'mes' && r.ref === CRH.mesAtualRef()))}
       </section>
-      <p class="small">Dados de exemplo mais as avaliações enviadas na aba do funcionário. Ninguém é identificado.</p></div>`;
+      <p class="small">Dados de exemplo mais as avaliações enviadas na aba do funcionário. Ninguém é identificado. Os relatos enviados junto com a avaliação aparecem na aba Relatos.</p></div>`;
   }
 
   Object.assign(CRH.acoes, {

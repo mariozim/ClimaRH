@@ -68,12 +68,15 @@ CRH.radio = (nome, valor, titulo, sub, marcado) => {
     '><span><strong>' + titulo + '</strong>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></label>';
 };
 
+/* linha de ajuda no fim das telas, sem caixa */
+CRH.linhaCVV = () => '<p class="cvv">Precisa de ajuda agora? Ligue para o CVV no <a href="tel:188">188</a> (24 horas) ou para o SAMU no <a href="tel:192">192</a>.</p>';
+
 CRH.avatar = (id, classe) => '<span class="avatar ' + classe + '" aria-hidden="true">' + CRH.esc(CRH.estado.pessoas[id].nome.charAt(0)) + '</span>';
 CRH.classeAvatar = id => 'av' + (Object.keys(CRH.estado.pessoas).indexOf(id) % 3);
 
 /* cartão do quadro de avisos (usado na Home do funcionário) */
 CRH.ICONE_AVISO = { gestao: 'megafone', atendimento: 'heart', troca: 'cal', relato: 'chat', plano: 'plano', clima: 'sol' };
-CRH.ROTULO_AVISO = { gestao: 'Aviso da gestão', atendimento: 'Atendimento', troca: 'Troca de folga', relato: 'Relatos', plano: 'Seu plano', clima: 'Clima' };
+CRH.ROTULO_AVISO = { gestao: 'Aviso da gestão', atendimento: 'Atendimento', troca: 'Troca de folga', relato: 'Mensagens', plano: 'Seu plano', clima: 'Clima' };
 CRH.htmlAviso = a => {
   let botao = '';
   if (a.acao) {

@@ -9,7 +9,7 @@
 
   /* abas do rodapé: [id, rótulo, ícone] */
   const ABAS = {
-    func: [['home', 'Home', 'home'], ['escala', 'Escala', 'cal'], ['atend', 'Atendimento', 'heart'], ['relatos', 'Relatos', 'chat'], ['clima', 'Clima', 'sol']],
+    func: [['home', 'Home', 'home'], ['escala', 'Escala', 'cal'], ['atend', 'Atendimento', 'heart'], ['relatos', 'Sugestões', 'chat'], ['clima', 'Clima', 'sol']],   // na aba do funcionário, "relatos" é a aba Sugestões
     gestor: [['home', 'Home', 'home'], ['escala', 'Escala', 'cal'], ['relatos', 'Relatos', 'chat'], ['atend', 'Atendimento', 'heart'], ['clima', 'Clima', 'sol'], ['planos', 'Planos', 'plano']]
   };
   const TODAS = ['home', 'escala', 'atend', 'relatos', 'clima', 'planos'];

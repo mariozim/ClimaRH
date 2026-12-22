@@ -25,7 +25,11 @@ const CRH = {
 /* ---------- utilidades ---------- */
 CRH.$ = (seletor, raiz) => (raiz || document).querySelector(seletor);
 CRH.esc = texto => String(texto).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-CRH.reais = valor => 'R$ ' + valor;
+CRH.reais = valor => {                       // 80 vira "R$ 80", 77.6 vira "R$ 77,60"
+  const centavos = Math.round(valor * 100);
+  return 'R$ ' + (centavos % 100 === 0 ? centavos / 100 : (centavos / 100).toFixed(2).replace('.', ','));
+};
+CRH.arred = valor => Math.round(valor * 100) / 100;
 CRH.pad = n => String(n).padStart(2, '0');
 
 /* ---------- datas: a escala mostrada é sempre a da semana seguinte ---------- */
@@ -86,9 +90,30 @@ CRH.PSICOS = [
   { id: 'p3', nome: 'Dra. Camila Torres', papel: 'Psicóloga organizacional', temas: ['Rotina de trabalho', 'Autoestima'], mods: ['presencial'], cheio: 130, parceiro: 90, horarios: [[1, '12h'], [3, '12h'], [5, '10h']] },
   { id: 'p4', nome: 'Dr. André Lacerda', papel: 'Psicólogo clínico', temas: ['Luto', 'Relacionamentos'], mods: ['online', 'presencial'], cheio: 110, parceiro: 80, horarios: [[2, '20h'], [4, '19h'], [6, '10h']] }
 ];
-CRH.preco = (psi, plano) => plano === 'subsidiado'
-  ? { valor: psi.parceiro, paga: psi.parceiro / 2, empresa: psi.parceiro / 2 }
-  : { valor: psi.parceiro, paga: psi.parceiro, empresa: 0, desconto: Math.round((1 - psi.parceiro / psi.cheio) * 100) };
+/* desconto por participar do clima: +1% por dia avaliado nos últimos 30 dias, no máximo 5% */
+CRH.BONUS_MAX = 5;
+CRH.bonusParticipacao = () => {
+  const limite = CRH.isoDiasAtras(30);
+  return Math.min(CRH.BONUS_MAX, new Set(CRH.estado.participacoes.filter(d => d >= limite)).size);
+};
+/* preço de uma sessão: valor do parceiro, menos o desconto por participar,
+   dividido entre empresa (subsidio, em %) e colaborador */
+CRH.preco = (psi, subsidio, bonus) => {
+  const valor = CRH.arred(psi.parceiro * (1 - bonus / 100));
+  const empresa = CRH.arred(valor * subsidio / 100);
+  return {
+    base: psi.parceiro, cheio: psi.cheio, valor, empresa, paga: CRH.arred(valor - empresa), subsidio, bonus,
+    desconto: Math.round((1 - psi.parceiro / psi.cheio) * 100)
+  };
+};
+/* planos de assinatura da empresa, pela quantidade de colaboradores */
+CRH.ASSINATURAS = [
+  { id: 'essencial',    nome: 'Essencial',    preco: 99.90,  de: 1,   ate: 50 },
+  { id: 'profissional', nome: 'Profissional', preco: 179.90, de: 50,  ate: 100 },
+  { id: 'empresarial',  nome: 'Empresarial',  preco: 299.90, de: 100, ate: 200 }
+];
+CRH.assinatura = id => CRH.ASSINATURAS.find(a => a.id === id);
+CRH.assinaturaIndicada = n => CRH.ASSINATURAS.find(a => n <= a.ate) || null;
 CRH.valorMedio = () => CRH.PSICOS.reduce((soma, p) => soma + p.parceiro, 0) / CRH.PSICOS.length;
 CRH.nomeModalidade = m => (m === 'online' ? 'Online' : 'Presencial');
 
@@ -167,7 +192,16 @@ CRH.novoEstado = () => ({
     { id: 2, titulo: 'Roda de conversa sobre sono e descanso', texto: 'Na sexta-feira, às 15h, teremos uma roda de conversa com uma psicóloga da rede parceira. A participação é opcional.', quando: 'há 4 dias' }
   ],
   seqAviso: 2,
-  plano: 'basico',            // 'basico' ou 'subsidiado'
+  subsidio: 50,               // % do atendimento que a empresa paga (o gestor escolhe na aba Atendimento)
+  assinatura: 'essencial',    // plano da empresa
+  participacoes: [CRH.isoDiasAtras(3), CRH.isoDiasAtras(8)],   // dias em que a Ana avaliou o clima (só a data)
+  /* atendimentos de colegas: a gestão vê quem e com quem, nunca o motivo */
+  atendimentos: [
+    { id: 1, pessoa: 'maria',  pid: 'p1', dia: 1, hora: '19h', mod: 'online',     fase: 'acompanhamento' },
+    { id: 2, pessoa: 'carlos', pid: 'p2', dia: 2, hora: '19h', mod: 'online',     fase: 'acompanhamento' },
+    { id: 3, pessoa: 'paula',  pid: 'p3', dia: 3, hora: '12h', mod: 'presencial', fase: 'novo' },
+    { id: 4, pessoa: 'rafael', pid: 'p4', dia: 4, hora: '19h', mod: 'presencial', fase: 'acompanhamento' }
+  ],
   agendamento: null,          // { pid, horario, mod }
   triagem: false,
   atendMes: 12,
@@ -184,9 +218,13 @@ CRH.ativo = pedido => pedido.status === 'aberto' || pedido.status === 'pendente'
 CRH.pedido = id => CRH.estado.pedidos.find(r => r.id === id);
 /* folgas que a pessoa pode assumir: só quem folga no dia pedido aceita,
    e a folga oferecida não pode ser uma que ela já tem */
+/* regra: uma troca por semana. Quem já tem troca pendente ou aprovada não pede nem aceita outra */
+CRH.trocaNaSemana = pessoaId => CRH.estado.pedidos.find(r =>
+  (r.status === 'pendente' || r.status === 'aprovado') && (r.por === pessoaId || r.aceito === pessoaId));
+CRH.podePedir = () => !CRH.meuPedidoAtivo() && !CRH.trocaNaSemana(CRH.EU);
 CRH.elegiveis = (pedido, pessoaId) => {
   const p = CRH.estado.pessoas[pessoaId];
-  if (pedido.por === pessoaId || pedido.status !== 'aberto' || !p.folgas.includes(pedido.quer)) return [];
+  if (pedido.por === pessoaId || pedido.status !== 'aberto' || CRH.trocaNaSemana(pessoaId) || !p.folgas.includes(pedido.quer)) return [];
   return pedido.oferece.filter(d => !p.folgas.includes(d));
 };
 CRH.trocaFolgas = (folgas, tira, poe) => folgas.filter(d => d !== tira).concat(poe).sort((a, b) => a - b);

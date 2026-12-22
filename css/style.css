@@ -422,3 +422,31 @@ input[type="range"]::-moz-range-track { background: transparent; }
 
 /* 6 abas no rodapé da gestão: letras um pouco menores */
 .abas-in[data-n="6"] .aba-btn { font-size: 10px; letter-spacing: -.01em; }
+
+/* ---------- 9. Ajustes: ajuda no fim da tela, desconto por participar, atendimentos, planos ---------- */
+.cvv { font-size: 14px; color: var(--ink-2); text-align: center; padding-block: 6px; }
+.cvv a { font-weight: 800; color: var(--ink); }
+.seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.passos { display: flex; gap: 6px; }
+.passo { flex: 1; height: 12px; border-radius: 999px; background: var(--surface-2); }
+.passo.on { background: var(--go); }
+.bloco-relato { border-top: 1px solid var(--line); padding-top: 14px; }
+.bloco-relato legend { padding: 0; margin-bottom: 6px; }
+.bloco-relato .campo, .bloco-relato select, .bloco-relato textarea { margin-top: 4px; }
+
+/* barra do clima ainda sem escolha: ponteiro apagado */
+input[type="range"].sem-escolha::-webkit-slider-thumb { border-color: var(--ink-2); opacity: .55; }
+input[type="range"].sem-escolha::-moz-range-thumb { border-color: var(--ink-2); opacity: .55; }
+/* barra do subsídio: trilho preenchido até o valor escolhido */
+input[type="range"].neutra { background: linear-gradient(90deg, var(--primary) var(--p, 50%), var(--surface-2) var(--p, 50%)); }
+
+.atend-lista { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.atend-item { display: flex; flex-direction: column; gap: 8px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.atend-item:last-child { border-bottom: 0; }
+.atend-quem { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.atend-quem > div { min-width: 0; }
+.atend-quando { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 52px; }
+
+.preco-plano b { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.preco-plano span { color: var(--ink-2); font-weight: 700; }

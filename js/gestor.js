@@ -1,7 +1,8 @@
 /* ==========================================================
    climaRH · gestor.js
    Telas da gestão: Home (métricas e avisos), Escala (aprovar trocas),
-   Relatos (responder), Atendimento (números) e Planos.
+   Relatos (responder), Atendimento (quem agendou, com quem, e subsídio)
+   e Planos (assinatura da empresa). O Clima fica em clima.js.
    ========================================================== */
 (function () {
   'use strict';
@@ -24,7 +25,7 @@
      HOME · métricas, pendências e quadro de avisos
      ====================================================== */
   function renderHome() {
-    const s = S();
+    const s = S(), ass = CRH.assinatura(s.assinatura);
     const pendentes = s.pedidos.filter(r => r.status === 'pendente').length;
     const sem = CRH.semResposta(), denuncias = sem.filter(m => m.tipo === 'denuncia').length;
     const contagem = t => s.mensagens.filter(m => m.tipo === t).length;
@@ -77,12 +78,12 @@
       <section class="card pilha" aria-labelledby="g2">
         <h2 id="g2">Atendimentos nos últimos 6 meses</h2>
         ${colunas(s.atendHistorico.concat([s.atendMes]), CRH.ultimosMeses(6))}
-        <p class="small">Só o total da equipe. A gestão nunca vê quem agendou. Valores de exemplo.</p>
+        <p class="small">Total da equipe. Valores de exemplo.</p>
       </section>
 
       ${CRH.blocoClimaResumo()}
 
-      <div class="card linha-sb"><div><b>Plano ${s.plano === 'subsidiado' ? 'subsidiado' : 'básico'}</b><p class="small">${s.plano === 'subsidiado' ? 'A empresa paga 50% de cada atendimento.' : 'Colaboradores têm desconto nos parceiros.'}</p></div><button class="btn btn-neutro btn-sm" data-action="ir" data-aba="planos">Ver planos</button></div>
+      <div class="card linha-sb"><div><b>Plano ${ass.nome} · ${reais(ass.preco)}/mês</b><p class="small">Subsídio dos atendimentos: ${s.subsidio}% pela empresa.</p></div><button class="btn btn-neutro btn-sm" data-action="ir" data-aba="planos">Ver planos</button></div>
     </div>`;
   }
 
@@ -119,7 +120,7 @@
   function renderEscala() {
     const s = S();
     const pendentes = s.pedidos.filter(r => r.status === 'pendente'), abertos = s.pedidos.filter(r => r.status === 'aberto');
-    let h = `<div class="pilha"><div class="titulo-bloco"><h1>Escala e trocas</h1><p class="lead">Semana de ${CRH.periodo()} da Empresa Exemplo.</p></div>`;
+    let h = `<div class="pilha"><div class="titulo-bloco"><h1>Escala e trocas</h1><p class="lead">Semana de ${CRH.periodo()} da Empresa Exemplo. Cada colaborador pode fazer uma troca por semana.</p></div>`;
     h += `<div class="cab-sec"><h2>Trocas para aprovar</h2>${CRH.pill(pendentes.length, pendentes.length ? 'quente' : 'mudo')}</div>`;
     h += pendentes.length ? pendentes.map(cartaoAprovar).join('') : '<p class="card small">Nenhuma troca esperando aprovação.</p>';
     if (abertos.length) {
@@ -144,11 +145,12 @@
 
   function cartaoMensagem(m) {
     const quando = CRH.textoOcorrido(m.ocorrido);
+    const clima = m.climaNivel ? CRH.pill('Clima avaliado: ' + CRH.NIVEIS[m.climaNivel].rotulo, CRH.NIVEIS[m.climaNivel].cor) : '';
     const fim = m.resposta
       ? `<div class="relato-resp"><b>Sua resposta</b><p>${esc(m.resposta.texto)}</p><span class="small">${esc(m.resposta.quando)}</span></div>`
       : `<div class="btns"><button class="btn btn-primario btn-sm" data-action="responder" data-id="${m.id}">Responder</button></div>`;
     return `<article class="card pilha"><div class="linha-sb"><div class="tags">${CRH.pillTipo(m.tipo)}${CRH.pill(esc(m.cat), 'mudo')}</div><span class="small">${esc(m.quando)}${m.exemplo ? ' · exemplo' : ''}</span></div>` +
-      `<p>${esc(m.texto)}</p>${quando ? `<p class="small"><b>Ocorrido:</b> ${quando}</p>` : ''}${fim}</article>`;
+      `<p>${esc(m.texto)}</p>${clima ? `<div class="tags">${clima}</div>` : ''}${quando ? `<p class="small"><b>Ocorrido:</b> ${quando}</p>` : ''}${fim}</article>`;
   }
 
   function renderRelatos() {
@@ -156,7 +158,7 @@
     const total = t => (t === 'todos' ? s.mensagens.length : s.mensagens.filter(m => m.tipo === t).length);
     const filtros = [['todos', 'Todos'], ['relato', 'Relatos'], ['denuncia', 'Denúncias'], ['sugestao', 'Sugestões']];
     const lista = s.mensagens.filter(m => f === 'todos' || m.tipo === f);
-    let h = '<div class="pilha"><div class="titulo-bloco"><h1>Relatos e denúncias</h1><p class="lead">Mensagens da equipe, sem nome. Você pode responder, e a resposta chega ao colaborador na aba Relatos dele, sem revelar quem escreveu.</p></div>';
+    let h = '<div class="pilha"><div class="titulo-bloco"><h1>Relatos e denúncias</h1><p class="lead">Mensagens da equipe, sem nome. Os relatos chegam junto com uma avaliação do clima. Você pode responder, e a resposta chega ao colaborador na aba Sugestões dele, sem revelar quem escreveu.</p></div>';
     h += '<div class="chips" role="group" aria-label="Filtrar por tipo">' + filtros.map(x => `<button class="chip" data-action="filtro-msg" data-tipo="${x[0]}" aria-pressed="${f === x[0]}">${x[1]} (${total(x[0])})</button>`).join('') + '</div>';
     h += lista.length ? lista.map(cartaoMensagem).join('') : '<p class="card small">Nenhuma mensagem neste filtro.</p>';
     $('#pane-relatos').innerHTML = h + '</div>';
@@ -176,48 +178,86 @@
   }
 
   /* ======================================================
-     ATENDIMENTO · só números do conjunto
+     ATENDIMENTO · quem agendou, com quem, e o subsídio da empresa
+     A gestão vê quem e com qual profissional. Nunca vê o motivo da procura
+     nem o que é tratado nas sessões.
      ====================================================== */
+  function listaAtendimentos() {
+    const s = S(), lista = s.atendimentos.slice();
+    if (s.agendamento) {
+      const psi = CRH.PSICOS.find(p => p.id === s.agendamento.pid), [dia, hora] = psi.horarios[s.agendamento.horario];
+      lista.unshift({ id: 'ana', pessoa: CRH.EU, pid: psi.id, dia, hora, mod: s.agendamento.mod, fase: 'novo' });
+    }
+    return lista;
+  }
+
+  function itemAtendimento(a) {
+    const psi = CRH.PSICOS.find(p => p.id === a.pid);
+    return `<li class="atend-item"><div class="atend-quem">${CRH.avatar(a.pessoa, CRH.classeAvatar(a.pessoa))}<div><b>${esc(S().pessoas[a.pessoa].nome)}</b><p class="small">Atendimento com ${psi.nome}</p></div></div>` +
+      `<div class="atend-quando"><span class="small">${CRH.horario(a.dia, a.hora)}</span><div class="tags">${a.fase === 'novo' ? CRH.pill('Novo pedido', 'sol') : CRH.pill('Em acompanhamento', 'prim')}${CRH.pill(CRH.nomeModalidade(a.mod), 'mudo')}</div></div></li>`;
+  }
+
+  /* leitura do subsídio: quanto a empresa e o colaborador pagam, e o custo no mês */
+  function leituraSubsidio(v) {
+    const s = S(), medio = CRH.valorMedio(), empresa = CRH.arred(medio * v / 100), colab = CRH.arred(medio - empresa);
+    const custo = Math.round(s.atendMes * medio * v / 100);
+    return `<div class="rachar" aria-hidden="true"><i class="col" style="flex:${100 - v} 1 0"></i><i class="emp" style="flex:${v} 1 0"></i></div>` +
+      `<div class="divisao"><div><b>${reais(empresa)}</b><span><i class="pt emp"></i>Empresa paga (${v}%)</span></div><div><b>${reais(colab)}</b><span><i class="pt col"></i>Colaborador paga (${100 - v}%)</span></div></div>` +
+      `<p class="small">Exemplo com um atendimento de ${reais(Math.round(medio))}. Com ${s.atendMes} atendimentos no mês, o custo estimado para a empresa é de <b>${reais(custo)}</b>.</p>`;
+  }
+
   function renderAtend() {
-    const s = S(), sub = s.plano === 'subsidiado';
-    const custo = sub ? Math.round(s.atendMes * CRH.valorMedio() / 2) : 0;
+    const s = S(), lista = listaAtendimentos();
     $('#pane-atend').innerHTML = `<div class="pilha">
-      <div class="titulo-bloco"><h1>Atendimento psicológico</h1><p class="lead">A gestão vê só números do conjunto da equipe.</p></div>
+      <div class="titulo-bloco"><h1>Atendimento psicológico</h1><p class="lead">Você vê quem agendou e com qual profissional. O motivo da procura e o que é tratado nas sessões nunca aparecem para a empresa.</p></div>
       <div class="blocos">
         <div class="card bloco"><b>${s.atendMes}</b><span class="small">atendimentos agendados no mês (exemplo)</span></div>
         <div class="card bloco"><b>${Object.keys(s.pessoas).length}</b><span class="small">colaboradores com acesso</span></div>
       </div>
-      <div class="card pilha"><h3>Plano ${sub ? 'subsidiado' : 'básico'}</h3>
-        <p class="small">${sub ? 'A empresa paga 50% de cada atendimento.' : 'Os colaboradores pagam o valor com desconto de parceiro.'}</p>
-        <p class="lead">Custo estimado para a empresa neste mês: <b>${reais(custo)}</b></p>
-        <div class="btns"><button class="btn btn-neutro btn-sm" data-action="ir" data-aba="planos">Ver planos</button></div></div>
-      <div class="card pilha"><h3>O que a gestão nunca vê</h3><ul class="lista"><li><span>Quem agendou um atendimento</span></li><li><span>Com qual profissional</span></li><li><span>O que foi conversado nas sessões</span></li></ul></div>
-      <p class="small">Quando um colaborador agenda na aba dele, o total ao lado sobe em uma unidade. É só isso que chega aqui.</p></div>`;
+
+      <section class="card pilha" aria-labelledby="sub-t">
+        <h2 id="sub-t">Subsídio da empresa</h2>
+        <p class="lead">Escolha quantos por cento do valor de cada atendimento a empresa paga. O colaborador paga o resto.</p>
+        <div class="campo"><label for="sub-barra">Empresa paga: <b id="sub-valor">${s.subsidio}%</b></label>
+          <input type="range" class="neutra" id="sub-barra" min="0" max="100" step="5" value="${s.subsidio}" style="--p:${s.subsidio}%"></div>
+        <div class="pilha" id="sub-leitura">${leituraSubsidio(s.subsidio)}</div>
+        <button class="btn btn-primario btn-bloco" data-action="salvar-subsidio">Salvar subsídio</button>
+        <p class="small">Hoje o subsídio salvo é de ${s.subsidio}%. Os colaboradores veem o novo preço assim que você salvar.</p>
+      </section>
+
+      <div class="cab-sec"><h2>Atendimentos da equipe</h2>${CRH.pill(lista.length, 'prim')}</div>
+      <div class="card"><ul class="atend-lista">${lista.map(itemAtendimento).join('')}</ul></div>
+      ${s.triagem ? `<div class="card pilha"><h3>Pedidos de triagem</h3><ul class="atend-lista"><li class="atend-item"><div class="atend-quem">${CRH.avatar(CRH.EU, CRH.classeAvatar(CRH.EU))}<div><b>${esc(s.pessoas[CRH.EU].nome)}</b><p class="small">Pediu uma conversa de triagem</p></div></div>${CRH.pill('Aguardando', 'sol')}</li></ul></div>` : ''}
+
+      <div class="card pilha"><h3>O que a gestão nunca vê</h3><ul class="lista"><li><span>O motivo da procura</span></li><li><span>O que está sendo tratado</span></li><li><span>O que foi conversado nas sessões</span></li></ul></div>
+    </div>`;
   }
 
   /* ======================================================
-     PLANOS · básico (desconto) e subsidiado (empresa racha 50%)
+     PLANOS · assinatura da empresa, por número de colaboradores
      ====================================================== */
-  function cartaoPlano(id, titulo, texto, colab, empresa) {
-    const atual = S().plano === id, valor = Math.round(CRH.valorMedio());
-    const botao = atual ? '' : `<button class="btn ${id === 'subsidiado' ? 'btn-quente' : 'btn-primario'} btn-bloco" data-action="escolher-plano" data-plano="${id}">${id === 'subsidiado' ? 'Ativar plano subsidiado' : 'Voltar ao plano básico'}</button>`;
+  function cartaoAssinatura(a, indicada) {
+    const atual = S().assinatura === a.id;
     return `<article class="card plano${atual ? ' atual' : ''}">
-      <div class="linha-sb"><h2>${titulo}</h2>${atual ? CRH.pill('Plano atual', 'go') : ''}</div>
-      <p>${texto}</p>
-      <div class="rachar" aria-hidden="true"><i class="col" style="width:${colab / valor * 100}%"></i><i class="emp" style="width:${empresa / valor * 100}%"></i></div>
-      <div class="divisao"><div><b>${reais(colab)}</b><span><i class="pt col"></i>Colaborador paga</span></div><div><b>${reais(empresa)}</b><span><i class="pt emp"></i>Empresa paga</span></div></div>
-      <p class="small">Exemplo com um atendimento de ${reais(valor)}.</p>${botao}</article>`;
+      <div class="linha-sb"><h2>${a.nome}</h2><div class="tags">${atual ? CRH.pill('Plano atual', 'go') : ''}${indicada && indicada.id === a.id ? CRH.pill('Indicado para você', 'prim') : ''}</div></div>
+      <div class="preco-plano"><b>${reais(a.preco)}</b><span> /mês</span></div>
+      <p class="lead">De ${a.de} a ${a.ate} funcionários</p>
+      ${atual ? '' : `<button class="btn btn-neutro btn-bloco" data-action="escolher-assinatura" data-id="${a.id}">Mudar para este plano</button>`}</article>`;
   }
 
   function renderPlanos() {
-    const s = S(), valor = CRH.valorMedio(), sub = Math.round(s.atendMes * valor / 2);
+    const s = S(), n = Object.keys(s.pessoas).length, ass = CRH.assinatura(s.assinatura), indicada = CRH.assinaturaIndicada(n);
+    const medio = CRH.valorMedio(), subsidioMes = Math.round(s.atendMes * medio * s.subsidio / 100);
     $('#pane-planos').innerHTML = `<div class="pilha">
-      <div class="titulo-bloco"><h1>Planos</h1><p class="lead">Escolha como a empresa apoia o atendimento psicológico dos colaboradores.</p></div>
-      ${cartaoPlano('basico', 'Básico', 'Os colaboradores ganham desconto nos psicólogos parceiros e pagam o valor do atendimento sozinhos.', valor, 0)}
-      ${cartaoPlano('subsidiado', 'Subsidiado', 'A empresa divide o valor de cada atendimento com o colaborador, metade para cada um.', valor / 2, valor / 2)}
-      <div class="card pilha"><h3>Custo estimado para a empresa</h3>
-        <div class="divisao"><div><b>${reais(0)}</b><span>Plano básico, por mês</span></div><div><b>${reais(sub)}</b><span>Plano subsidiado, por mês</span></div></div>
-        <p class="small">Conta com ${s.atendMes} atendimentos no mês, de ${reais(Math.round(valor))} em média. Valores de exemplo, sem a mensalidade da plataforma.</p></div>
+      <div class="titulo-bloco"><h1>Planos</h1><p class="lead">O plano da empresa muda conforme o número de colaboradores. Sua empresa tem ${n} colaboradores com acesso.</p></div>
+      ${CRH.ASSINATURAS.map(a => cartaoAssinatura(a, indicada)).join('')}
+      <div class="card pilha"><h3>Todos os planos incluem</h3>
+        <ul class="lista"><li><span>Troca de folgas com aprovação do gestor</span></li><li><span>Avaliação anônima do clima e gráficos</span></li><li><span>Relatos, denúncias e sugestões com resposta</span></li><li><span>Quadro de avisos para a equipe</span></li><li><span>Atendimento psicológico com desconto de parceiro</span></li></ul></div>
+      <div class="card pilha"><h3>Custo estimado por mês</h3>
+        <div class="divisao"><div><b>${reais(ass.preco)}</b><span>Mensalidade do plano ${ass.nome}</span></div><div><b>${reais(subsidioMes)}</b><span>Subsídio dos atendimentos (${s.subsidio}%)</span></div></div>
+        <p class="lead">Total estimado: <b>${reais(ass.preco + subsidioMes)}</b></p>
+        <p class="small">O subsídio não faz parte do plano. Você escolhe a porcentagem na aba Atendimento. Valores de exemplo.</p>
+        <div class="btns"><button class="btn btn-neutro btn-sm" data-action="ir" data-aba="atend">Ajustar subsídio</button></div></div>
     </div>`;
   }
 
@@ -237,6 +277,15 @@
     s.avisos.unshift({ id: ++s.seqAviso, titulo, texto, quando: 'agora' });
     renderHome();
     toast('Aviso publicado. Os funcionários já veem na Home.');
+  });
+
+  /* barra do subsídio: atualiza a leitura enquanto arrasta */
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'sub-barra') return;
+    const v = +e.target.value;
+    e.target.style.setProperty('--p', v + '%');
+    $('#sub-valor').textContent = v + '%';
+    $('#sub-leitura').innerHTML = leituraSubsidio(v);
   });
 
   Object.assign(CRH.acoes, {
@@ -277,10 +326,15 @@
       renderRelatos();
       toast('Resposta enviada. Ela chega ao colaborador sem revelar quem escreveu.');
     },
-    'escolher-plano': b => {
-      S().plano = b.dataset.plano;
+    'salvar-subsidio': () => {
+      S().subsidio = +$('#sub-barra').value;
+      renderAtend();
+      toast('Subsídio de ' + S().subsidio + '% salvo. Os funcionários já veem o novo preço.');
+    },
+    'escolher-assinatura': b => {
+      S().assinatura = b.dataset.id;
       renderPlanos();
-      toast(S().plano === 'subsidiado' ? 'Plano subsidiado ativado. Os funcionários veem que a empresa paga 50%.' : 'Plano básico ativado.');
+      toast('Plano ' + CRH.assinatura(b.dataset.id).nome + ' ativado (demonstração).');
     }
   });
 
