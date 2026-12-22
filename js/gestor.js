@@ -229,7 +229,6 @@
       <div class="card"><ul class="atend-lista">${lista.map(itemAtendimento).join('')}</ul></div>
       ${s.triagem ? `<div class="card pilha"><h3>Pedidos de triagem</h3><ul class="atend-lista"><li class="atend-item"><div class="atend-quem">${CRH.avatar(CRH.EU, CRH.classeAvatar(CRH.EU))}<div><b>${esc(s.pessoas[CRH.EU].nome)}</b><p class="small">Pediu uma conversa de triagem</p></div></div>${CRH.pill('Aguardando', 'sol')}</li></ul></div>` : ''}
 
-      <div class="card pilha"><h3>O que a gestão nunca vê</h3><ul class="lista"><li><span>O motivo da procura</span></li><li><span>O que está sendo tratado</span></li><li><span>O que foi conversado nas sessões</span></li></ul></div>
     </div>`;
   }
 

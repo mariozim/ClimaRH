@@ -234,7 +234,7 @@
     h += '<div class="card pilha"><h3>Não sabe quem escolher?</h3>' + (s.triagem
       ? '<p class="small">Pedido de triagem enviado. Um profissional da rede vai orientar a sua escolha.</p>'
       : '<p class="small">Peça uma conversa curta de triagem e receba uma indicação.</p><div class="btns"><button class="btn btn-neutro btn-sm" data-action="triagem">Pedir triagem</button></div>') + '</div>';
-    h += '<p class="small">Profissionais e valores de exemplo para a demonstração. O site não faz diagnóstico.</p>' + CRH.linhaCVV() + '</div>';
+    h += CRH.linhaCVV() + '</div>';
     $('#pane-atend').innerHTML = h;
   }
 
@@ -318,7 +318,7 @@
       `<button class="chip" data-action="relato-view" data-view="novo" aria-pressed="${ui.relatoView === 'novo'}">Nova mensagem</button>` +
       `<button class="chip" data-action="relato-view" data-view="respostas" aria-pressed="${ui.relatoView === 'respostas'}">Respostas${novas ? ' (' + novas + (novas > 1 ? ' novas' : ' nova') + ')' : ''}</button></div>`;
     h += ui.relatoView === 'novo' ? (ui.relatoEnviado ? htmlEnviado() : htmlFormulario()) : htmlRespostas();
-    h += CRH.linhaCVV() + '</div>';
+    h += '</div>';
     $('#pane-relatos').innerHTML = h;
     if (ui.relatoView === 'novo' && !ui.relatoEnviado) aplicarTipo();
     if (ui.relatoView === 'respostas') {

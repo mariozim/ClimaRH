@@ -24,10 +24,9 @@
   function htmlRecompensa() {
     const b = CRH.bonusParticipacao(), max = CRH.BONUS_MAX;
     const passos = Array.from({ length: max }, (_, i) => `<i class="passo${i < b ? ' on' : ''}"></i>`).join('');
-    return `<section class="card pilha" aria-labelledby="rec-t">
-      <div class="linha-sb"><h2 id="rec-t">Seu desconto por participar</h2>${CRH.pill(b + '% de ' + max + '%', b ? 'go' : 'mudo')}</div>
-      <div class="passos" role="img" aria-label="${b} de ${max} etapas">${passos}</div>
-      <p class="small">Cada dia avaliado vale +1% de desconto nos psicólogos, até ${max}%, contando os últimos 30 dias. Guardamos só que você participou, nunca o que respondeu.</p></section>`;
+    return `<section class="pilha-s desconto-atual" aria-labelledby="rec-t">
+      <div class="linha-sb"><h3 id="rec-t">Seu desconto atual</h3>${CRH.pill(b + '% de ' + max + '%', 'mudo')}</div>
+      <div class="passos" role="img" aria-label="${b} de ${max} etapas">${passos}</div></section>`;
   }
 
   function htmlFormulario() {
@@ -80,8 +79,7 @@
       <div class="titulo-bloco"><h1>Clima</h1><p class="lead">Como está o clima na empresa? Sua avaliação é anônima: nenhum nome é pedido nem guardado.</p></div>
       ${htmlRecompensa()}
       ${CRH.ui.climaEnviado ? htmlEnviado() : htmlFormulario()}
-      <p class="small">A gestão vê só o resultado do conjunto, e apenas quando há avaliações suficientes para não expor ninguém.</p>
-      ${CRH.linhaCVV()}</div>`;
+      <p class="small">O desconto é cumulativo: cada dia avaliado nos últimos 30 dias soma 1% de desconto nos atendimentos psicológicos, até o máximo de ${CRH.BONUS_MAX}%. Guardamos apenas a participação, nunca suas respostas.</p></div>`;
     if (!CRH.ui.climaEnviado) atualizarFormulario();
   }
 
@@ -127,7 +125,7 @@
     s.clima.push({ periodo, ref, nivel, valor });                       // sem nome, sem identificação
     if (relato) {
       s.mensagens.unshift({ id: ++s.seqMsg, tipo: 'relato', cat: $('#clima-cat').value, texto: relato, ocorrido: null, quando: 'agora',
-        autor: CRH.EU, exemplo: false, resposta: null, climaNivel: nivel });
+        autor: CRH.EU, exemplo: false, resposta: null, climaNivel: nivel, climaPeriodo: periodo, climaRef: ref });
     }
     if (!s.participacoes.includes(CRH.isoHoje())) s.participacoes.push(CRH.isoHoje());   // só a data da participação
 
@@ -190,6 +188,22 @@
       (ok ? distribuicao(res) : `<p class="small">Poucas avaliações para mostrar. O mínimo é ${MINIMO}.</p>`) + '</div>';
   }
 
+  function periodoRelatoClima(m) {
+    if (m.climaPeriodo === 'dia') return 'Dia ' + CRH.fmtIso(m.climaRef);
+    if (m.climaPeriodo === 'semana') return 'Semana de ' + CRH.fmtIso(m.climaRef);
+    const mes = Number(m.climaRef.slice(5, 7)) - 1;
+    return 'Mês de ' + CRH.MESES[mes] + ' de ' + m.climaRef.slice(0, 4);
+  }
+
+  function relatosClima() {
+    const lista = S().mensagens.filter(m => m.climaNivel && m.climaPeriodo && m.climaRef);
+    if (!lista.length) return '<p class="small">Nenhuma avaliação com relato foi enviada ainda.</p>';
+    return lista.map(m => `<article class="pilha-s">
+      <div class="linha-sb"><div class="tags">${CRH.pillNivel(m.climaNivel)}${CRH.pill(periodoRelatoClima(m), 'mudo')}${CRH.pill(esc(m.cat), 'mudo')}</div><span class="small">${esc(m.quando)}</span></div>
+      <p class="citacao">${esc(m.texto)}</p>
+    </article>`).join('');
+  }
+
   function renderClimaGestor() {
     const s = S(), semana = semanaAtual(), res = CRH.resumoClima(semana), ok = res.n >= MINIMO;
     const nivel = CRH.nivelDe(res.media);
@@ -214,6 +228,11 @@
         ${linhaPeriodo('Dias da semana', s.clima.filter(r => r.periodo === 'dia' && r.ref >= CRH.diaAtualIso(0) && r.ref <= CRH.diaAtualIso(6)))}
         ${linhaPeriodo('Semana inteira', s.clima.filter(r => r.periodo === 'semana' && r.ref === CRH.diaAtualIso(0)))}
         ${linhaPeriodo('Mês inteiro', s.clima.filter(r => r.periodo === 'mes' && r.ref === CRH.mesAtualRef()))}
+      </section>
+      <section class="card pilha" aria-labelledby="c4">
+        <h2 id="c4">Relatos das avaliações</h2>
+        <p class="small">Motivos compartilhados junto às avaliações, sem identificação. São exibidas apenas avaliações que incluem um relato.</p>
+        ${relatosClima()}
       </section>
       <p class="small">Dados de exemplo mais as avaliações enviadas na aba do funcionário. Ninguém é identificado. Os relatos enviados junto com a avaliação aparecem na aba Relatos.</p></div>`;
   }

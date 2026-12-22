@@ -158,6 +158,12 @@ CRH.climaExemplo = () => {
   porDia.forEach((c, i) => { if (i <= hoje) juntar('dia', CRH.diaAtualIso(i), c); });
   juntar('semana', CRH.diaAtualIso(0), [2, 4, 3]);
   juntar('mes', CRH.mesAtualRef(), [3, 6, 4]);
+  lista.push(
+    { periodo: 'dia', ref: CRH.isoHoje(), nivel: 'tenso', valor: CRH.NIVEIS.tenso.valor },
+    { periodo: 'dia', ref: CRH.isoHoje(), nivel: 'tranquilo', valor: CRH.NIVEIS.tranquilo.valor },
+    { periodo: 'semana', ref: CRH.diaAtualIso(0), nivel: 'tenso', valor: CRH.NIVEIS.tenso.valor },
+    { periodo: 'semana', ref: CRH.diaAtualIso(0), nivel: 'tranquilo', valor: CRH.NIVEIS.tranquilo.valor }
+  );
   return lista;
 };
 
@@ -184,9 +190,13 @@ CRH.novoEstado = () => ({
   mensagens: [
     { id: 1, tipo: 'denuncia', cat: 'Ambiente e colegas', texto: 'O colaborador Bruno faz piadas de baixo calão aos estoquistas, gerando constrangimento.', ocorrido: { data: CRH.isoDiasAtras(2), hora: '15:30' }, quando: 'há 1 dia', autor: 'outro', exemplo: true, resposta: null },
     { id: 2, tipo: 'sugestao', cat: 'Pausas e descanso', texto: 'Poderíamos ter um espaço de descanso, com poltronas e silêncio, para usar na pausa do almoço.', ocorrido: null, quando: 'há 3 dias', autor: 'outro', exemplo: true, resposta: null },
-    { id: 3, tipo: 'sugestao', cat: 'Escala e folgas', texto: 'Seria bom a escala sair com mais antecedência, para a gente conseguir marcar consultas e outros compromissos.', ocorrido: null, quando: 'há 5 dias', autor: 'outro', exemplo: true, resposta: null }
+    { id: 3, tipo: 'sugestao', cat: 'Escala e folgas', texto: 'Seria bom a escala sair com mais antecedência, para a gente conseguir marcar consultas e outros compromissos.', ocorrido: null, quando: 'há 5 dias', autor: 'outro', exemplo: true, resposta: null },
+    { id: 4, tipo: 'relato', cat: 'Carga de trabalho', texto: 'Hoje, o volume de tarefas ficou acima do que a equipe consegue atender e quase não houve tempo para as pausas.', ocorrido: null, quando: 'hoje', autor: 'outro', exemplo: true, resposta: null, climaNivel: 'tenso', climaPeriodo: 'dia', climaRef: CRH.isoHoje() },
+    { id: 5, tipo: 'relato', cat: 'Ambiente e colegas', texto: 'Hoje, colegas de outros setores se ofereceram para ajudar e conseguimos resolver as demandas sem correria.', ocorrido: null, quando: 'hoje', autor: 'outro', exemplo: true, resposta: null, climaNivel: 'tranquilo', climaPeriodo: 'dia', climaRef: CRH.isoHoje() },
+    { id: 6, tipo: 'relato', cat: 'Escala e folgas', texto: 'Nesta semana, mudanças na escala em cima da hora dificultaram a organização dos compromissos e aumentaram a pressão.', ocorrido: null, quando: 'esta semana', autor: 'outro', exemplo: true, resposta: null, climaNivel: 'tenso', climaPeriodo: 'semana', climaRef: CRH.diaAtualIso(0) },
+    { id: 7, tipo: 'relato', cat: 'Relação com a liderança', texto: 'Nesta semana, as prioridades foram alinhadas com antecedência e o time colaborou para dividir melhor as tarefas.', ocorrido: null, quando: 'esta semana', autor: 'outro', exemplo: true, resposta: null, climaNivel: 'tranquilo', climaPeriodo: 'semana', climaRef: CRH.diaAtualIso(0) }
   ],
-  seqMsg: 3,
+  seqMsg: 7,
   avisos: [
     { id: 1, titulo: 'Pedidos de troca de folga', texto: 'A escala da próxima semana já está publicada. Pedidos de troca podem ser feitos até quarta-feira, às 18h.', quando: 'há 2 dias' },
     { id: 2, titulo: 'Roda de conversa sobre sono e descanso', texto: 'Na sexta-feira, às 15h, teremos uma roda de conversa com uma psicóloga da rede parceira. A participação é opcional.', quando: 'há 4 dias' }

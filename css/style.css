@@ -431,6 +431,8 @@ input[type="range"]::-moz-range-track { background: transparent; }
 .passos { display: flex; gap: 6px; }
 .passo { flex: 1; height: 12px; border-radius: 999px; background: var(--surface-2); }
 .passo.on { background: var(--go); }
+.desconto-atual .passo { height: 8px; }
+.desconto-atual .passo.on { background: var(--primary-mid); }
 .bloco-relato { border-top: 1px solid var(--line); padding-top: 14px; }
 .bloco-relato legend { padding: 0; margin-bottom: 6px; }
 .bloco-relato .campo, .bloco-relato select, .bloco-relato textarea { margin-top: 4px; }
