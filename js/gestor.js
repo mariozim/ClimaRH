@@ -201,8 +201,7 @@
   function leituraSubsidio(v) {
     const s = S(), medio = CRH.valorMedio(), empresa = CRH.arred(medio * v / 100), colab = CRH.arred(medio - empresa);
     const custo = Math.round(s.atendMes * medio * v / 100);
-    return `<div class="rachar" aria-hidden="true"><i class="col" style="flex:${100 - v} 1 0"></i><i class="emp" style="flex:${v} 1 0"></i></div>` +
-      `<div class="divisao"><div><b>${reais(empresa)}</b><span><i class="pt emp"></i>Empresa paga (${v}%)</span></div><div><b>${reais(colab)}</b><span><i class="pt col"></i>Colaborador paga (${100 - v}%)</span></div></div>` +
+    return `<div class="divisao"><div><b>${reais(empresa)}</b><span><i class="pt emp"></i>Empresa paga (${v}%)</span></div><div><b>${reais(colab)}</b><span><i class="pt col"></i>Colaborador paga (${100 - v}%)</span></div></div>` +
       `<p class="small">Exemplo com um atendimento de ${reais(Math.round(medio))}. Com ${s.atendMes} atendimentos no mês, o custo estimado para a empresa é de <b>${reais(custo)}</b>.</p>`;
   }
 
